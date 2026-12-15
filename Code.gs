@@ -10,7 +10,7 @@
  * WINDOW: Check-in open/close times live in the CONFIG tab (yyyy-MM-dd HH:mm, KL time).
  */
 
-const SHEET_NAME   = "Form Responses 1";
+const SHEET_NAME   = "Sheet1"; // tab on the IMPORTRANGE mirror sheet
 const LOG_SHEET    = "LOG";
 const CONFIG_SHEET = "CONFIG";
 const PIN_PROP     = "STAFF_PIN";

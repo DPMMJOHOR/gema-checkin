@@ -25,7 +25,7 @@ petugas untuk menebus doorgift.
      di bawah akaun sendiri, tarik data dengan `=IMPORTRANGE("URL","'Form Responses 1'!A:G")`,
      dan pasang Apps Script pada sheet baharu itu.
 2. Tampal keseluruhan kandungan `Code.gs`.
-3. Sahkan `SHEET_NAME` sepadan dengan nama tab sebenar (lalai: `Form Responses 1`).
+3. Sahkan `SHEET_NAME` sepadan dengan nama tab sebenar (lalai: `Sheet1`).
 4. Jalankan **`setup()`** sekali — ia mencipta tab `LOG` dan `CONFIG`.
 5. **Project Settings → Script Properties** → tambah:
    `STAFF_PIN` = `<pin pilihan anda>` (jangan commit PIN ke repo).
