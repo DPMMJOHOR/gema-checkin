@@ -76,14 +76,14 @@
       <h2>DAFTAR PESERTA WALK-IN</h2>
       <label>NAMA PENUH *</label>
       <input type="text" id="wNama" placeholder="Cth: Ahmad bin Ali" />
-      <label>NO. TELEFON *</label>
+      <label>NO. TELEFON (atau IC — sekurang-kurangnya satu)</label>
       <input type="tel" id="wTelefon" placeholder="Cth: 0123456789" />
       <label>NO. KAD PENGENALAN (opsyenal)</label>
       <input type="tel" id="wIc" placeholder="12 digit, atau kosongkan" />
       <label>NAMA PERNIAGAAN (opsyenal)</label>
       <input type="text" id="wPerniagaan" placeholder="Cth: Ali Enterprise" />
       <div class="row">
-        <button class="btn-add" id="btnAdd" onclick="addWalkin()">DAFTAR</button>
+        <button class="btn-add" id="btnAdd" onclick="submitPerson()">DAFTAR</button>
         <button onclick="toggleWalkin()">Batal</button>
       </div>
     </div>
@@ -114,8 +114,11 @@
     document.getElementById("searchBox").addEventListener("input", renderList);
 
     function api(body) {
-      return fetch(API_URL, { method: "POST", body: JSON.stringify(body) })
-        .then(function (r) { return r.json(); });
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 20000);
+      return fetch(API_URL, { method: "POST", body: JSON.stringify(body), signal: ctl.signal })
+        .then(function (r) { return r.json(); })
+        .finally(function () { clearTimeout(timer); });
     }
 
     function ensurePin() {
@@ -162,10 +165,12 @@
           + "<span>IC: " + esc(a.ic) + " &bull; Tel: " + esc(a.telefon) + "</span>"
           + "<span>" + esc(a.perniagaan) + " &bull; " + esc(a.agensi) + "</span>"
           + "</div>"
+          + '<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">'
           + (a.hadir
               ? '<div class="tag-hadir">HADIR<br><small>' + esc(a.masa) + "</small></div>"
-              : '<button class="btn-hadir" onclick="manualCheckIn(' + a.rowIndex + ')">SAHKAN MASUK</button>')
-          + "</div>";
+              : '<button class="btn-hadir" onclick="manualCheckIn(\'' + esc(a.rowIndex) + '\',\'' + esc(a.nama).replace(/'/g, "\\'") + '\')">SAHKAN MASUK</button>')
+          + '<button onclick="openEdit(\'' + esc(a.rowIndex) + '\')" style="font-size:.75rem;padding:6px 10px">EDIT</button>'
+          + "</div></div>";
       }
       document.getElementById("listContainer").innerHTML =
         html || '<div class="empty">TIADA REKOD PENDAFTARAN.<br><small>Jika peserta baru, gunakan butang + WALK-IN di atas.</small></div>';
@@ -223,44 +228,71 @@
     function toggleWalkin() {
       var p = document.getElementById("walkinPanel");
       p.classList.toggle("open");
+      if (!p.classList.contains("open")) {
+        editingRef = "";
+        document.getElementById("btnAdd").textContent = "DAFTAR";
+        ["wNama", "wTelefon", "wIc", "wPerniagaan"].forEach(function (id) { document.getElementById(id).value = ""; });
+      }
       if (p.classList.contains("open")) document.getElementById("wNama").focus();
     }
 
-    function addWalkin() {
+    function submitPerson() {
       if (!ensurePin()) return;
       var nama = document.getElementById("wNama").value.trim();
       var telefon = document.getElementById("wTelefon").value.trim();
       var ic = document.getElementById("wIc").value.trim();
       var perniagaan = document.getElementById("wPerniagaan").value.trim();
-      if (!nama || !telefon) { alert("Nama dan No. Telefon wajib diisi."); return; }
+      if (!nama || (!telefon && !ic)) { alert("Nama + sekurang-kurangnya No. Telefon atau No. IC wajib diisi."); return; }
+      var editing = !!editingRef;
+      var body = { action: editing ? "staff_edit" : "staff_add", pin: PIN,
+                   nama: nama, telefon: telefon, ic: ic, perniagaan: perniagaan };
+      if (editing) body.rowRef = editingRef;
       var btn = document.getElementById("btnAdd");
-      btn.disabled = true; btn.textContent = "MENDAFTAR...";
-      api({ action: "staff_add", pin: PIN, nama: nama, telefon: telefon, ic: ic, perniagaan: perniagaan })
+      btn.disabled = true; btn.textContent = "MEMPROSES...";
+      api(body)
         .then(function (data) {
           if (data.status === "OK") {
-            alert(data.nama + " berjaya didaftarkan sebagai WALK-IN.\nBaki slot: " + data.baki);
+            alert(editing ? "Rekod " + data.nama + " dikemas kini."
+                          : data.nama + " berjaya didaftarkan sebagai WALK-IN.\nBaki slot: " + data.baki);
+            editingRef = "";
+            document.getElementById("btnAdd").textContent = "DAFTAR";
             ["wNama", "wTelefon", "wIc", "wPerniagaan"].forEach(function (id) { document.getElementById(id).value = ""; });
             toggleWalkin();
-            document.getElementById("searchBox").value = telefon;
+            if (!editing) document.getElementById("searchBox").value = telefon || ic;
             loadData();
           } else {
             alert(data.message || "Gagal mendaftar.");
           }
         })
         .catch(function () { alert("Ralat sambungan rangkaian. Cuba lagi."); })
-        .finally(function () { btn.disabled = false; btn.textContent = "DAFTAR"; });
+        .finally(function () { btn.disabled = false; btn.textContent = editingRef ? "SIMPAN" : "DAFTAR"; });
     }
 
-    function manualCheckIn(rowIndex) {
-      var nama = "";
-      for (var i = 0; i < attendees.length; i++) {
-        if (attendees[i].rowIndex === rowIndex) { nama = attendees[i].nama; break; }
-      }
+    function manualCheckIn(rowIndex, nama) {
       if (!confirm("Sahkan kehadiran manual untuk:\n" + nama + "?")) return;
-      api({ action: "staff_checkin", pin: PIN, rowIndex: rowIndex }).then(function (data) {
+      api({ action: "staff_checkin", pin: PIN, rowIndex: rowIndex, nama: nama }).then(function (data) {
         if (data.status === "HADIR") loadData();
         else alert(data.message || "Gagal.");
       });
+    }
+
+    var editingRef = "";
+
+    function openEdit(rowIndex) {
+      var a = null;
+      for (var i = 0; i < attendees.length; i++) {
+        if (attendees[i].rowIndex === rowIndex) { a = attendees[i]; break; }
+      }
+      if (!a) return;
+      editingRef = rowIndex;
+      document.getElementById("wNama").value = a.nama;
+      document.getElementById("wTelefon").value = a.telefon;
+      document.getElementById("wIc").value = a.ic;
+      document.getElementById("wPerniagaan").value = a.perniagaan;
+      document.getElementById("btnAdd").textContent = "SIMPAN";
+      var p = document.getElementById("walkinPanel");
+      if (!p.classList.contains("open")) p.classList.add("open");
+      document.getElementById("wNama").focus();
     }
 
     loadData();

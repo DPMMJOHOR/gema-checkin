@@ -23,7 +23,8 @@ const C_STATUS = 7;  // STATUS_KEHADIRAN
 const C_MASA   = 8;  // MASA_MASUK
 const C_NOTES  = 9;  // KAUNTER_NOTES
 
-const WALKIN_FLAG = "WALK_IN";     // marker in KAUNTER_NOTES for on-site registrations
+const WALKIN_SHEET = "WALKIN";     // separate tab for on-site registrations (IMPORTRANGE must never collide)
+const WALKIN_FLAG  = "WALK_IN";    // marker in KAUNTER_NOTES for on-site registrations
 const WALKIN_MAX_DEFAULT = 30;     // cap unless CONFIG WALKIN_MAX overrides
 
 /* ------------------------------ HTTP entry ------------------------------ */
@@ -46,8 +47,9 @@ function doPost(e) {
       case "lookup":        return json_(handleLookup(payload.q));
       case "confirm":       return json_(withLock_(function () { return handleConfirm(payload.q, payload.rowRef); }));
       case "staff_list":    return json_(handleStaffList(payload.pin));
-      case "staff_checkin": return json_(withLock_(function () { return handleStaffCheckin(payload.pin, payload.rowIndex); }));
+      case "staff_checkin": return json_(withLock_(function () { return handleStaffCheckin(payload.pin, payload.rowIndex, payload.nama); }));
       case "staff_add":     return json_(withLock_(function () { return handleStaffAdd(payload); }));
+      case "staff_edit":    return json_(withLock_(function () { return handleStaffEdit(payload); }));
       default:              return json_({ status: "ERROR", message: "Tindakan tidak sah." });
     }
   } catch (err) {
@@ -105,7 +107,6 @@ function handleConfirm(rawQ, rowRef) {
     return { status: "INVALID", message: "Input tidak sah." };
   }
 
-  const sheet = getSheet_();
   const matches = findMatches_(cls);
   let target = null;
   for (let i = 0; i < matches.length; i++) {
@@ -119,12 +120,13 @@ function handleConfirm(rawQ, rowRef) {
 
   if (target.hadir) {
     log_("confirm", cls.value, "SUDAH_HADIR", target.rowIndex);
-    return { status: "SUDAH_HADIR", nama: target.nama, masa: target.masa };
+    return { status: "SUDAH_HADIR", nama: target.nama, masa: target.masa, perniagaan: target.perniagaan };
   }
 
   const stamp = nowFull_();
-  sheet.getRange(target.rowIndex, C_STATUS + 1, 1, 3)
-       .setValues([["HADIR", stamp, notesFor_(sheet, target.rowIndex, "QR_SELF")]]);
+  const t = resolveRow_(target.rowIndex);
+  t.sheet.getRange(t.row, C_STATUS + 1, 1, 3)
+       .setValues([["HADIR", stamp, notesFor_(t.sheet, t.row, "QR_SELF")]]);
   SpreadsheetApp.flush();
   log_("confirm", cls.value, "HADIR", target.rowIndex);
   return { status: "HADIR", nama: target.nama, agensi: target.agensi, perniagaan: target.perniagaan, masa: stamp };
@@ -140,27 +142,15 @@ function pinOk_(pin) {
 function handleStaffList(pin) {
   if (!pinOk_(pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
 
-  const data = getSheet_().getDataRange().getDisplayValues();
   const list = [];
   let hadir = 0;
   let walkin = 0;
-  for (let i = 1; i < data.length; i++) {
-    const nama = String(data[i][1] || "").trim();
-    if (!nama) continue;
-    const isHadir = String(data[i][C_STATUS] || "").trim().toUpperCase() === "HADIR";
-    if (isHadir) hadir++;
-    if (String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1) walkin++;
-    list.push({
-      rowIndex: i + 1,
-      nama: nama,
-      ic: String(data[i][C_IC] || "").trim(),
-      telefon: String(data[i][C_PHONE] || "").trim(),
-      perniagaan: String(data[i][5] || "").trim(),
-      agensi: String(data[i][6] || "").trim(),
-      hadir: isHadir,
-      masa: String(data[i][C_MASA] || ""),
-      walkin: String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1
-    });
+  collectAttendees_(getSheet_(), "S", list);
+  const w = getWalkinSheet_();
+  if (w) collectAttendees_(w, "W", list);
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].hadir) hadir++;
+    if (list[i].walkin) walkin++;
   }
   return {
     status: "OK",
@@ -170,7 +160,9 @@ function handleStaffList(pin) {
 }
 
 // Urus Setia adds a last-minute participant directly — no public QR.
-// Capped by WALKIN_MAX in CONFIG (default 30). Phone must not already exist.
+// Rows go to the WALKIN tab (NEVER Sheet1 — the IMPORTRANGE array would
+// #REF! when the source sheet grows). Capped by WALKIN_MAX (default 30).
+// Requires nama + at least one identifier (telefon OR IC).
 function handleStaffAdd(payload) {
   if (!pinOk_(payload.pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
 
@@ -179,16 +171,12 @@ function handleStaffAdd(payload) {
   const phone = normalizePhone_(payload.telefon);
   const perniagaan = String(payload.perniagaan || "").trim();
 
-  if (nama.length < 3) return { status: "ERROR", message: "Nama penuh wajib diisi." };
-  if (phone.length < 9 || phone.length > 11) {
-    return { status: "ERROR", message: "No. telefon tidak sah." };
-  }
-  if (ic && ic.length !== 12) {
-    return { status: "ERROR", message: "No. IC mesti 12 digit (atau kosongkan)." };
-  }
+  const err = validatePerson_(nama, ic, phone);
+  if (err) return err;
 
-  // Refuse duplicate phone — the guest may already be registered.
-  const dup = findMatches_({ type: "phone", value: phone });
+  // Duplicate guard — by phone if given, else by IC.
+  const dupCls = phone ? { type: "phone", value: phone } : { type: "ic", value: ic };
+  const dup = findMatches_(dupCls);
   if (dup.length > 0) {
     return { status: "SUDAH_ADA", nama: dup[0].nama,
              message: "Nombor ini telah berdaftar atas nama " + dup[0].nama + ". Cari nama tersebut dan tekan SAHKAN MASUK." };
@@ -197,16 +185,77 @@ function handleStaffAdd(payload) {
   const max = walkinMax_();
   const used = countWalkins_();
   if (used >= max) {
-    log_("staff_add", phone, "WALKIN_PENUH", "");
+    log_("staff_add", phone || ic, "WALKIN_PENUH", "");
     return { status: "PENUH", message: "Had walk-in (" + max + " orang) telah dicapai." };
   }
 
-  const sheet = getSheet_();
+  const sheet = getWalkinSheet_(true);
   sheet.appendRow([nowFull_(), nama.toUpperCase(), ic, phone, "", perniagaan, "", "", "", WALKIN_FLAG]);
   SpreadsheetApp.flush();
-  const rowIndex = sheet.getLastRow();
-  log_("staff_add", phone, "WALK_IN", rowIndex);
+  const rowIndex = "W" + sheet.getLastRow();
+  log_("staff_add", phone || ic, "WALK_IN", rowIndex);
   return { status: "OK", rowIndex: rowIndex, nama: nama.toUpperCase(), baki: max - used - 1 };
+}
+
+// Urus Setia corrects attendee details (typo'd IC/phone/nama/perniagaan).
+function handleStaffEdit(payload) {
+  if (!pinOk_(payload.pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
+
+  const t = resolveRow_(payload.rowRef);
+  if (!t.row || t.row < 2 || t.row > t.sheet.getLastRow()) {
+    return { status: "ERROR", message: "Baris tidak sah." };
+  }
+  const existing = String(t.sheet.getRange(t.row, 2).getDisplayValue() || "").trim();
+  if (!existing) return { status: "ERROR", message: "Baris kosong." };
+
+  const nama = String(payload.nama || "").trim();
+  const ic = cleanDigits_(payload.ic);
+  const phone = normalizePhone_(payload.telefon);
+  const perniagaan = String(payload.perniagaan || "").trim();
+
+  const err = validatePerson_(nama, ic, phone);
+  if (err) return err;
+
+  // Duplicate guard — ignore this row's own values.
+  const self = String(payload.rowRef);
+  if (phone) {
+    const dup = findMatches_({ type: "phone", value: phone })
+      .filter(function (m) { return String(m.rowIndex) !== self; });
+    if (dup.length > 0) {
+      return { status: "SUDAH_ADA", nama: dup[0].nama,
+               message: "No. telefon itu milik " + dup[0].nama + "." };
+    }
+  }
+  if (ic) {
+    const dupIc = findMatches_({ type: "ic", value: ic })
+      .filter(function (m) { return String(m.rowIndex) !== self; });
+    if (dupIc.length > 0) {
+      return { status: "SUDAH_ADA", nama: dupIc[0].nama,
+               message: "No. IC itu milik " + dupIc[0].nama + "." };
+    }
+  }
+
+  t.sheet.getRange(t.row, 2).setValue(nama.toUpperCase());       // B nama
+  t.sheet.getRange(t.row, C_IC + 1).setValue(ic);                // C ic
+  t.sheet.getRange(t.row, C_PHONE + 1).setValue(phone);          // D telefon
+  t.sheet.getRange(t.row, 6).setValue(perniagaan);               // F perniagaan
+  SpreadsheetApp.flush();
+  log_("staff_edit", phone || ic, "EDIT", payload.rowRef);
+  return { status: "OK", nama: nama.toUpperCase() };
+}
+
+function validatePerson_(nama, ic, phone) {
+  if (nama.length < 3) return { status: "ERROR", message: "Nama penuh wajib diisi." };
+  if (phone && (phone.length < 9 || phone.length > 11)) {
+    return { status: "ERROR", message: "No. telefon tidak sah." };
+  }
+  if (ic && ic.length !== 12) {
+    return { status: "ERROR", message: "No. IC mesti 12 digit (atau kosongkan)." };
+  }
+  if (!phone && !ic) {
+    return { status: "ERROR", message: "Isi sekurang-kurangnya No. Telefon atau No. IC." };
+  }
+  return null;
 }
 
 // Stamps overwrite col J — preserve the WALK_IN marker so walk-ins stay identifiable.
@@ -216,8 +265,16 @@ function notesFor_(sheet, row, method) {
 }
 
 function countWalkins_() {
-  const data = getSheet_().getDataRange().getDisplayValues();
   let n = 0;
+  const w = getWalkinSheet_();
+  if (w) {
+    const data = w.getDataRange().getDisplayValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][1] || "").trim()) n++;
+    }
+  }
+  // Legacy: any WALK_IN-flagged rows still living in Sheet1
+  const data = getSheet_().getDataRange().getDisplayValues();
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1) n++;
   }
@@ -229,22 +286,46 @@ function walkinMax_() {
   return v > 0 ? v : WALKIN_MAX_DEFAULT;
 }
 
-function handleStaffCheckin(pin, rowIndex) {
+function collectAttendees_(sheet, prefix, list) {
+  const data = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < data.length; i++) {
+    const nama = String(data[i][1] || "").trim();
+    if (!nama) continue;
+    const isWalkin = prefix === "W" ||
+      String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1;
+    list.push({
+      rowIndex: prefix + (i + 1),
+      nama: nama,
+      ic: String(data[i][C_IC] || "").trim(),
+      telefon: String(data[i][C_PHONE] || "").trim(),
+      perniagaan: String(data[i][5] || "").trim(),
+      agensi: String(data[i][6] || "").trim(),
+      hadir: String(data[i][C_STATUS] || "").trim().toUpperCase() === "HADIR",
+      masa: String(data[i][C_MASA] || ""),
+      walkin: isWalkin
+    });
+  }
+}
+
+function handleStaffCheckin(pin, rowIndex, expectedNama) {
   if (!pinOk_(pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
 
-  const sheet = getSheet_();
-  const row = parseInt(rowIndex, 10);
-  if (!row || row < 2 || row > sheet.getLastRow()) {
+  const t = resolveRow_(rowIndex);
+  if (!t.row || t.row < 2 || t.row > t.sheet.getLastRow()) {
     return { status: "ERROR", message: "Baris tidak sah." };
   }
-  const nama = String(sheet.getRange(row, 2).getDisplayValue() || "").trim();
+  const nama = String(t.sheet.getRange(t.row, 2).getDisplayValue() || "").trim();
   if (!nama) return { status: "ERROR", message: "Baris kosong." };
+  // Guard: source data may have shifted — refuse to stamp the wrong person.
+  if (expectedNama && String(expectedNama).trim().toUpperCase() !== nama.toUpperCase()) {
+    return { status: "ERROR", message: "Baris telah berubah — muat semula senarai." };
+  }
 
   const stamp = nowFull_();
-  sheet.getRange(row, C_STATUS + 1, 1, 3)
-       .setValues([["HADIR", stamp, notesFor_(sheet, row, "STAFF_OVERRIDE")]]);
+  t.sheet.getRange(t.row, C_STATUS + 1, 1, 3)
+       .setValues([["HADIR", stamp, notesFor_(t.sheet, t.row, "STAFF_OVERRIDE")]]);
   SpreadsheetApp.flush();
-  log_("staff_checkin", "-", "HADIR", row);
+  log_("staff_checkin", "-", "HADIR", rowIndex);
   return { status: "HADIR", nama: nama, masa: stamp };
 }
 
@@ -264,19 +345,43 @@ function ensureHeaders_(sheet) {
   }
 }
 
+// Walk-in registrations live on their own tab — appending to Sheet1 would
+// sit inside/under the IMPORTRANGE array and break it on source growth.
+function getWalkinSheet_(create) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(WALKIN_SHEET);
+  if (!s && create) {
+    s = ss.insertSheet(WALKIN_SHEET);
+    s.getRange(1, 1, 1, 10).setValues([[
+      "MASA_DAFTAR", "NAMA", "NO_IC", "NO_TELEFON", "CATATAN",
+      "PERNIAGAAN", "AGENSI", "STATUS_KEHADIRAN", "MASA_MASUK", "KAUNTER_NOTES"
+    ]]);
+  }
+  return s;
+}
+
 // Match by IC (col C) or phone (col D) depending on input type.
+// Scans BOTH Sheet1 (IMPORTRANGE mirror, refs "S<row>") and WALKIN (refs "W<row>").
+// IC compare strips leading zeros on both sides (ICs stored as numbers lose "0").
 function findMatches_(cls) {
-  const data = getSheet_().getDataRange().getDisplayValues(); // keeps leading zeros
-  const col = cls.type === "ic" ? C_IC : C_PHONE;
   const out = [];
+  collectMatches_(getSheet_(), "S", cls, out);
+  const w = getWalkinSheet_();
+  if (w) collectMatches_(w, "W", cls, out);
+  return out;
+}
+
+function collectMatches_(sheet, prefix, cls, out) {
+  const data = sheet.getDataRange().getDisplayValues(); // keeps leading zeros
+  const col = cls.type === "ic" ? C_IC : C_PHONE;
   for (let i = 1; i < data.length; i++) {
     const stored = cls.type === "ic"
-      ? cleanDigits_(data[i][col])
+      ? cleanDigits_(data[i][col]).replace(/^0+/, "")
       : phoneKey_(data[i][col]);
-    const wanted = cls.type === "ic" ? cls.value : phoneKey_(cls.value);
+    const wanted = cls.type === "ic" ? cls.value.replace(/^0+/, "") : phoneKey_(cls.value);
     if (stored && stored === wanted) {
       out.push({
-        rowIndex: i + 1,
+        rowIndex: prefix + (i + 1),
         nama: String(data[i][1] || "-").trim(),
         ic: cleanDigits_(data[i][C_IC]),
         telefon: String(data[i][C_PHONE] || ""),
@@ -287,7 +392,14 @@ function findMatches_(cls) {
       });
     }
   }
-  return out;
+}
+
+// "W7" -> {sheet: WALKIN, row: 7} ; "S5" or 5 -> {sheet: Sheet1, row: 5}
+function resolveRow_(rowRef) {
+  const s = String(rowRef == null ? "" : rowRef);
+  const isW = s.charAt(0).toUpperCase() === "W";
+  const row = parseInt(s.replace(/^[SWsw]/, ""), 10);
+  return { sheet: isW ? getWalkinSheet_(true) : getSheet_(), row: row };
 }
 
 function getConfig_() {
@@ -390,5 +502,6 @@ function setup() {
   ]);
 
   ensureHeaders_(getSheet_());
+  getWalkinSheet_(true);
   Logger.log("Setup selesai. Sekarang set STAFF_PIN di Project Settings > Script Properties.");
 }

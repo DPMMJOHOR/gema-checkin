@@ -178,8 +178,11 @@
     }
 
     function api(body) {
-      return fetch(API_URL, { method: "POST", body: JSON.stringify(body) })
-        .then(function (r) { return r.json(); });
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 20000);
+      return fetch(API_URL, { method: "POST", body: JSON.stringify(body), signal: ctl.signal })
+        .then(function (r) { return r.json(); })
+        .finally(function () { clearTimeout(timer); });
     }
 
     function doLookup() {
