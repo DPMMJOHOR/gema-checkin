@@ -32,6 +32,28 @@
     .walkin-panel input { width:100%; }
     .walkin-panel .row { display:flex; gap:8px; margin-top:14px; }
     .btn-add { background:#16a34a; flex:1; }
+    .report-overlay { display:none; position:fixed; inset:0; background:#0f1a4a; z-index:50; overflow:auto; padding:20px; }
+    .report-overlay.open { display:block; }
+    .report-card { max-width:900px; margin:0 auto; background:#fff; color:#111827; border-radius:12px; padding:28px; }
+    .report-card h1 { color:#0f1a4a; font-size:1.3rem; margin:0 0 4px; }
+    .report-card .meta { color:#6b7280; font-size:.85rem; margin-bottom:18px; }
+    .report-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+    .report-stats .stat-box { background:#eef2ff; padding:12px; }
+    .report-stats .stat-box span { color:#0f1a4a; }
+    .report-stats .stat-box small { color:#6b7280; }
+    table.report { width:100%; border-collapse:collapse; font-size:.82rem; font-variant-numeric:tabular-nums; }
+    table.report th, table.report td { border:1px solid #d1d5db; padding:7px 8px; text-align:left; }
+    table.report th { background:#0f1a4a; color:#fff; }
+    table.report td.hadir { color:#047857; font-weight:700; }
+    table.report td.belum { color:#b45309; }
+    .report-actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+    .report-actions button { color:#fff; }
+    @media print {
+      body > .wrap { display:none; }
+      .report-overlay { position:static; padding:0; background:#fff; }
+      .report-card { box-shadow:none; padding:0; }
+      .report-actions { display:none; }
+    }
   </style>
 </head>
 <body>
@@ -48,6 +70,7 @@
       <input type="text" id="searchBox" placeholder="Cari Nama / IC / Telefon / Perniagaan / Agensi..." />
       <button onclick="loadData()">Muat Semula</button>
       <button id="btnWalkinToggle" onclick="toggleWalkin()" style="background:#16a34a">+ WALK-IN</button>
+      <button onclick="openReport()" style="background:#7c3aed">LAPORAN</button>
     </div>
     <div class="walkin-panel" id="walkinPanel">
       <h2>DAFTAR PESERTA WALK-IN</h2>
@@ -65,6 +88,20 @@
       </div>
     </div>
     <div id="listContainer"><div class="empty">Memuatkan senarai peserta...</div></div>
+  </div>
+
+  <div class="report-overlay" id="reportOverlay">
+    <div class="report-card">
+      <h1>LAPORAN KEHADIRAN — GEMA 2026</h1>
+      <div class="meta" id="reportMeta"></div>
+      <div class="report-stats" id="reportStats"></div>
+      <div id="reportTable"></div>
+      <div class="report-actions">
+        <button onclick="downloadCSV()" style="background:#16a34a">MUAT TURUN CSV</button>
+        <button onclick="window.print()" style="background:#0f1a4a">CETAK / PDF</button>
+        <button onclick="closeReport()" style="background:#4b5563">TUTUP</button>
+      </div>
+    </div>
   </div>
 
   <script src="js/event-utils.js"></script>
@@ -132,6 +169,55 @@
       }
       document.getElementById("listContainer").innerHTML =
         html || '<div class="empty">TIADA REKOD PENDAFTARAN.<br><small>Jika peserta baru, gunakan butang + WALK-IN di atas.</small></div>';
+    }
+
+    function openReport() {
+      var hadir = 0, walkin = 0, walkinHadir = 0;
+      var rows = "";
+      for (var i = 0; i < attendees.length; i++) {
+        var a = attendees[i];
+        if (a.hadir) hadir++;
+        if (a.walkin) { walkin++; if (a.hadir) walkinHadir++; }
+        rows += "<tr><td>" + (i + 1) + "</td><td>" + esc(a.nama) + "</td><td>" + esc(a.ic || "-") + "</td>"
+          + "<td>" + esc(a.telefon || "-") + "</td><td>" + esc(a.perniagaan || "-") + "</td>"
+          + '<td class="' + (a.hadir ? "hadir" : "belum") + '">' + (a.hadir ? "HADIR" : "BELUM") + "</td>"
+          + "<td>" + esc(a.masa || "-") + "</td>"
+          + "<td>" + (a.walkin ? "WALK-IN" : "PRA-DAFTAR") + "</td></tr>";
+      }
+      document.getElementById("reportMeta").textContent =
+        "PROGRAM GERAKAN EKONIAGA MADANI 2026 · 17 Disember 2026 · KSL Resort & Hotel, Johor Bahru · Dijana: " + new Date().toLocaleString("ms-MY");
+      document.getElementById("reportStats").innerHTML =
+        '<div class="stat-box"><span>' + attendees.length + '</span><small>JUMLAH DAFTAR</small></div>'
+        + '<div class="stat-box"><span>' + hadir + '</span><small>TELAH HADIR</small></div>'
+        + '<div class="stat-box"><span>' + (attendees.length - hadir) + '</span><small>BELUM HADIR</small></div>'
+        + '<div class="stat-box"><span>' + walkin + '</span><small>WALK-IN (' + walkinHadir + ' hadir)</small></div>';
+      document.getElementById("reportTable").innerHTML =
+        '<table class="report"><thead><tr><th>#</th><th>NAMA</th><th>NO. IC</th><th>TELEFON</th>'
+        + '<th>PERNIAGAAN</th><th>STATUS</th><th>MASA MASUK</th><th>JENIS</th></tr></thead>'
+        + "<tbody>" + rows + "</tbody></table>";
+      document.getElementById("reportOverlay").classList.add("open");
+    }
+
+    function closeReport() { document.getElementById("reportOverlay").classList.remove("open"); }
+
+    function csvEsc(v) {
+      v = String(v == null ? "" : v);
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }
+
+    function downloadCSV() {
+      var lines = [["#", "NAMA", "NO IC", "TELEFON", "PERNIAGAAN", "STATUS", "MASA MASUK", "JENIS"].join(",")];
+      for (var i = 0; i < attendees.length; i++) {
+        var a = attendees[i];
+        lines.push([i + 1, csvEsc(a.nama), csvEsc(a.ic), csvEsc(a.telefon), csvEsc(a.perniagaan),
+          a.hadir ? "HADIR" : "BELUM", csvEsc(a.masa), a.walkin ? "WALK-IN" : "PRA-DAFTAR"].join(","));
+      }
+      var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      var a2 = document.createElement("a");
+      a2.href = URL.createObjectURL(blob);
+      a2.download = "Laporan-Kehadiran-GEMA-2026.csv";
+      a2.click();
+      URL.revokeObjectURL(a2.href);
     }
 
     function toggleWalkin() {
