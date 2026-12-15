@@ -224,11 +224,20 @@ function getConfig_() {
     const v = sheet.getDataRange().getDisplayValues();
     for (let i = 0; i < v.length; i++) {
       const k = String(v[i][0] || "").trim().toUpperCase();
-      if (k === "CHECKIN_OPEN")  cfg.open  = String(v[i][1] || "").trim();
-      if (k === "CHECKIN_CLOSE") cfg.close = String(v[i][1] || "").trim();
+      if (k === "CHECKIN_OPEN")  cfg.open  = normDT_(v[i][1]);
+      if (k === "CHECKIN_CLOSE") cfg.close = normDT_(v[i][1]);
     }
   }
   return cfg;
+}
+
+// Normalize "yyyy-MM-dd H:mm" variants (Sheets may drop the hour's leading 0)
+// into padded "yyyy-MM-dd HH:mm" so string compare == chronological compare.
+function normDT_(s) {
+  const m = String(s || "").trim().match(/(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2})/);
+  if (!m) return String(s || "").trim();
+  const p = function (x) { return x.length === 1 ? "0" + x : x; };
+  return m[1] + "-" + p(m[2]) + "-" + p(m[3]) + " " + p(m[4]) + ":" + p(m[5]);
 }
 
 function log_(action, q, result, row) {
