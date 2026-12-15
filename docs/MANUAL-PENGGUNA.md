@@ -1,7 +1,7 @@
 ---
 title: MANUAL PENGGUNA — Sistem Daftar Masuk QR GEMA 2026
 date: 2026-12-15
-version: 1.0
+version: 2.0
 audience: Jawatankuasa & Petugas Pintu, PROGRAM GERAKAN EKONIAGA MADANI 2026
 ---
 
@@ -100,7 +100,7 @@ lencana **HADIR** dan masa kehadiran asal anda.
 Skrin ini **masih sah** sebagai bukti pendaftaran — tunjukkan kepada petugas.
 Jika anda yakin ini kesilapan, rujuk Kaunter Semakan.
 
-### Skrin Merah: TIADA DALAM REKOD
+### Skrin Merah: TIADA REKOD PENDAFTARAN
 
 ![Tiada dalam rekod](screenshots/06-tiada-rekod.png)
 
@@ -111,8 +111,9 @@ pendaftaran. Kemungkinan:
 - Berlaku kesilapan taip semasa mengisi borang pendaftaran
 - Pendaftaran belum diterima
 
-**Tindakan:** Sila ke **Kaunter Semakan / Urus Setia** di sebelah pintu masuk.
-Petugas akan mengesahkan dan mendaftarkan anda secara manual.
+**Tindakan:** Sila berjumpa dengan **Urus Setia** di Kaunter Semakan
+bersebelahan pintu masuk — anda boleh didaftarkan sebagai **walk-in** di tempat
+(tertakluk pada had 30 tempat).
 
 ### Skrin: BELUM DIBUKA / DITUTUP
 
@@ -138,12 +139,15 @@ tidak perlu masuk semula setiap kali).
 
 Konsol memaparkan:
 
-- **Ringkasan** — jumlah pendaftar dan jumlah yang telah HADIR (kemas kini
-  automatik setiap 30 saat)
-- **Kotak carian** — cari mengikut nama, IC, telefon, atau perniagaan
-- **Senarai peserta** — status setiap peserta (HADIR / BELUM)
+- **Ringkasan** — jumlah pendaftar, telah hadir, belum hadir, dan
+  **walk-in (x/30)** (kemas kini automatik setiap 60 saat)
+- **Kotak carian** — cari mengikut nama, IC, telefon, perniagaan, atau agensi
+- **Senarai peserta** — status setiap peserta (HADIR / BELUM); peserta walk-in
+  bertanda `WALK-IN` kuning
+- Jika carian tiada padanan → dipaparkan `TIADA REKOD PENDAFTARAN` dengan
+  panduan untuk guna butang **+ WALK-IN**
 
-### 3.3 Mendaftarkan Tetamu Secara Manual
+### 3.3 Mendaftarkan Tetamu Secara Manual (Sudah Berdaftar)
 
 Gunakan apabila: IC tersalah taip dalam borang · tetamu tiada telefon/data ·
 tetamu mendapat skrin merah tetapi memang berdaftar.
@@ -154,35 +158,59 @@ tetamu mendapat skrin merah tetapi memang berdaftar.
 4. Tetamu boleh imbas semula QR — skrin hijau "HADIR" akan muncul
    sebagai pas masuk.
 
-### 3.3b Pendaftaran Walk-in (Tetamu Tidak Berdaftar)
+### 3.4 Pendaftaran Walk-in (Tetamu Tidak Berdaftar)
 
-Tetamu yang **tidak ada dalam senarai** (skrin merah "TIADA REKOD PENDAFTARAN")
+Tetamu yang **tiada dalam senarai** (skrin merah "TIADA REKOD PENDAFTARAN")
 boleh didaftarkan di tempat — **hanya oleh Urus Setia**:
 
+![Borang walk-in](screenshots/10-walkin-form.png)
+
 1. Tekan butang hijau **+ WALK-IN** di konsol.
-2. Isi **Nama Penuh** dan **No. Telefon** (wajib); IC dan Perniagaan opsyenal.
-3. Tekan **DAFTAR** — rekod baharu ditambah ke senarai dengan penanda
-   kuning `WALK-IN`.
+2. Isi **Nama Penuh** dan **No. Telefon atau No. IC** (sekurang-kurangnya satu);
+   Perniagaan opsyenal.
+3. Tekan **DAFTAR** — rekod baharu disimpan dalam tab `WALKIN` dan muncul
+   dalam senarai dengan penanda kuning `WALK-IN`.
 4. Terus tekan **SAHKAN MASUK** pada baris tersebut, atau minta tetamu
    melalui proses QR biasa.
 
-**Had:** maksimum **30 peserta walk-in** (ditetapkan dalam CONFIG `WALKIN_MAX`).
-Apabila had dicapai, sistem memaparkan "Had walk-in telah dicapai" — ubah
-nilai CONFIG untuk menambah had.
+**Had:** maksimum **30 peserta walk-in** (tetapan `WALKIN_MAX` dalam tab
+CONFIG). Apabila had dicapai, sistem memaparkan "Had walk-in telah dicapai" —
+ubah nilai CONFIG untuk menambah had, tiada redeploy diperlukan.
 
-**Perlindungan duplikat:** jika no. telefon telah berdaftar, sistem menolak
-dan memaparkan nama pemilik nombor — cari nama tersebut dan SAHKAN MASUK.
+**Perlindungan duplikat:** jika no. telefon/IC telah berdaftar, sistem menolak
+dan memaparkan nama pemilik — cari nama tersebut dan SAHKAN MASUK.
 
-### 3.4 Jadual Warna Skrin (Rujukan Petugas Pintu)
+### 3.5 Membetulkan Butiran Peserta (EDIT)
+
+Jika ada kesilapan taip dalam data pendaftaran (nama, IC, telefon, perniagaan):
+
+1. Cari peserta dalam senarai → tekan butang **EDIT** pada barisnya.
+2. Borang terisi dengan maklumat sedia ada — betulkan yang perlu.
+3. Tekan **SIMPAN** — rekod dikemas serta-merta.
+4. Sistem menolak jika telefon/IC baharu itu milik peserta lain.
+
+### 3.6 Menjana Laporan Kehadiran (LAPORAN)
+
+Untuk laporan kepada jawatankuasa/selesai program:
+
+![Laporan kehadiran](screenshots/09-laporan.png)
+
+1. Tekan butang ungu **LAPORAN** di konsol.
+2. Paparan laporan menunjukkan ringkasan (jumlah daftar, hadir, belum,
+   walk-in) dan jadual penuh semua peserta dengan status + masa masuk + jenis.
+3. **MUAT TURUN CSV** — fail Excel lengkap semua rekod.
+4. **CETAK / PDF** — cetakan bersih tanpa skrin konsol.
+
+### 3.7 Jadual Warna Skrin (Rujukan Petugas Pintu)
 
 | Warna skrin | Maksud | Tindakan petugas |
 |---|---|---|
 | **HIJAU** — SELAMAT DATANG | Baru sahaja daftar masuk | Pastikan jam bergerak → benarkan masuk + beri doorgift |
 | **HIJAU** — HADIR | Sudah daftar masuk awal tadi | Semak masa tertera → masih sah, benarkan masuk + doorgift (satu sahaja) |
-| **MERAH** — TIADA DALAM REKOD | Nombor tiada dalam senarai | Jangan benarkan masuk — hantar ke Kaunter Semakan |
+| **MERAH** — TIADA REKOD PENDAFTARAN | Nombor tiada dalam senarai | Jangan benarkan masuk — hantar ke Kaunter Semakan (walk-in) |
 | **BELUM DIBUKA / DITUTUP** | Di luar waktu pendaftaran | Rujuk Urus Setia |
 
-### 3.5 Mengesan Skrin Palsu
+### 3.8 Mengesan Skrin Palsu
 
 Skrin hijau boleh direka menggunakan tangkapan layar. Sebelum memberi doorgift:
 
@@ -197,40 +225,51 @@ Skrin hijau boleh direka menggunakan tangkapan layar. Sebelum memberi doorgift:
 
 | Tab | Kandungan |
 |---|---|
-| `Sheet1` | Data pendaftar (auto-selari dengan borang pendaftaran). Lajur H: `STATUS_KEHADIRAN`, I: `MASA_MASUK`, J: `KAUNTER_NOTES` — **jangan ubah lajur H–J secara manual** |
-| `CONFIG` | Tetapan waktu buka/tutup pendaftaran masuk |
+| `Sheet1` | Data pendaftar (auto-selari `IMPORTRANGE` dengan borang pendaftaran PUSMA). Lajur H: `STATUS_KEHADIRAN`, I: `MASA_MASUK`, J: `KAUNTER_NOTES` — **jangan ubah lajur H–J secara manual** |
+| `WALKIN` | Peserta yang didaftarkan di tempat oleh Urus Setia — **jangan padam tab ini**; rekod walk-in mesti diasingkan daripada `Sheet1` supaya `IMPORTRANGE` tidak pecah |
+| `CONFIG` | Tetapan waktu buka/tutup + had walk-in |
 | `LOG` | Rekod semua percubaan daftar masuk (IC disembunyikan) — untuk audit & pertikaian |
 
-### 4.2 Menukar Waktu Pendaftaran (CONFIG)
+### 4.2 Menukar Tetapan (CONFIG)
 
 Dalam tab `CONFIG`:
 
-| Sel | Nilai | Format |
+| Kunci | Nilai asal | Fungsi |
 |---|---|---|
-| B1 (`CHECKIN_OPEN`) | `2026-12-17 07:00` | `yyyy-MM-dd HH:mm` masa Malaysia |
-| B2 (`CHECKIN_CLOSE`) | `2026-12-17 13:00` | Sama |
-| `WALKIN_MAX` | `30` | Bilangan maksimum pendaftaran walk-in di tempat |
+| `CHECKIN_OPEN` | `2026-12-17 07:00` | Masa pendaftaran dibuka (`yyyy-MM-dd HH:mm`, masa Malaysia) |
+| `CHECKIN_CLOSE` | `2026-12-17 13:00` | Masa pendaftaran ditutup |
+| `WALKIN_MAX` | `30` | Had maksimum pendaftaran walk-in di tempat |
 
-Kosongkan kedua-dua nilai untuk membuka pendaftaran tanpa had masa
-(contoh: semasa latihan/ujian).
+Kosongkan OPEN/CLOSE untuk membuka pendaftaran tanpa had masa (ujian).
+Naikkan `WALKIN_MAX` (cth. `60`) jika lebih ramai walk-in dijangka.
 
 ### 4.3 Semakan Akhir Sebelum Hari Program
 
 - [ ] `CHECKIN_OPEN` / `CHECKIN_CLOSE` disahkan dalam tab CONFIG
-- [ ] PIN Urus Setia diketahui petugas kaunter (disimpan dalam Script Properties,
-      bukan dalam repo)
-- [ ] Kod QR kepada `https://dpmmjohor.github.io/gema-checkin/` dijana dan dicetak (A3)
+- [ ] `WALKIN_MAX` disahkan (asal: 30)
+- [ ] **PIN Urus Setia ditukar** daripada `admin` kepada PIN sulit
+      (Script Properties — minta setiausaha teknikal)
+- [ ] Kod QR kepada `https://dpmmjohor.github.io/gema-checkin/` dijana dan
+      dicetak (A3)
 - [ ] Satu salinan cetak senarai peserta penuh sebagai sandaran jika internet
       terputus — tanda nama dengan pen, kemas kini helaian selepas program
-- [ ] Petugas pintu diberi taklimat jadual warna skrin (seksyen 3.4) dan cara
-      mengesan skrin palsu (seksyen 3.5)
+- [ ] Petugas pintu diberi taklimat jadual warna skrin (seksyen 3.7) dan cara
+      mengesan skrin palsu (seksyen 3.8)
 
 ### 4.4 Jika Sistem Tergendala Sepenuhnya
 
 1. Semak konsol Urus Setia — jika ia masih berfungsi, daftarkan semua tetamu
    melalui carian nama di `staff.html`.
 2. Jika API turut terputus: guna **senarai cetakan**, tandakan kehadiran
-   dengan pen, dan kemas kini `STATUS_KEHADIRAN` dalam Sheet1 selepas program.
+   dengan pen, dan kemas kini `STATUS_KEHADIRAN` dalam `Sheet1`/`WALKIN`
+   selepas program.
+
+### 4.5 Selepas Program (PDPA)
+
+1. Jana **LAPORAN** → muat turun CSV sebagai rekod kehadiran rasmi.
+2. Tukar link-sharing helaian kepada **Restricted** semula.
+3. Data IC/telefon dalam `LOG` dan senarai adalah maklumat peribadi —
+   hadkan akses dan hapuskan perkongsian yang tidak perlu.
 
 ---
 
