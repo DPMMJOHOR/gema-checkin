@@ -11,7 +11,8 @@ audience: Jawatankuasa & Petugas Pintu, PROGRAM GERAKAN EKONIAGA MADANI 2026
 **Program:** PROGRAM GERAKAN EKONIAGA MADANI 2026 (GEMA)
 **Tarikh:** 17 Disember 2026
 **Tempat:** KSL Resort & Hotel, Johor Bahru
-**Anjuran:** Dewan Perniagaan Melayu Malaysia (DPMM) Cawangan Johor
+**Dianjurkan oleh:** Majlis Amanah Rakyat (MARA)
+**Dengan kerjasama:** Dewan Perniagaan Melayu Malaysia (DPMM) Negeri Johor
 
 ---
 
@@ -273,4 +274,4 @@ Naikkan `WALKIN_MAX` (cth. `60`) jika lebih ramai walk-in dijangka.
 
 ---
 
-*Manual ini disediakan oleh Jawatankuasa Teknikal GEMA 2026 — DPMM Cawangan Johor.*
+*Manual ini disediakan oleh Jawatankuasa Teknikal GEMA 2026 — MARA dengan kerjasama DPMM Negeri Johor.*
