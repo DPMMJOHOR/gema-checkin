@@ -7,6 +7,7 @@ const {
   esc,
   maskIC,
   maskPhone,
+  phoneKey,
   isWithinWindow,
 } = require("../js/event-utils.js");
 
@@ -67,6 +68,19 @@ test("maskIC keeps first3+last2", () => {
 
 test("maskPhone keeps first3+last2", () => {
   assert.equal(maskPhone("0123456789"), "012****89");
+});
+
+test("phoneKey: last-9 matching absorbs missing 0 / +60", () => {
+  assert.equal(phoneKey("0197341415"), phoneKey("197341415"));   // stored missing 0
+  assert.equal(phoneKey("0172704521"), phoneKey("172704521"));   // stored missing 0
+  assert.equal(phoneKey("01126258551"), phoneKey("601126258551")); // stored with 60
+  assert.equal(phoneKey("012345678"), "012345678");
+  assert.notEqual(phoneKey("012345678"), phoneKey("052345678"));
+});
+
+test("classifyQuery accepts 9-11 digits without leading 0 as phone", () => {
+  assert.equal(classifyQuery("197341415").type, "phone");
+  assert.equal(classifyQuery("172704521").type, "phone");
 });
 
 test("isWithinWindow bounds", () => {

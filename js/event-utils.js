@@ -18,17 +18,23 @@ function normalizePhone(raw) {
   return d;
 }
 
-// IC (MyKad) = exactly 12 digits. Phone = 9-11 digits after normalization.
+// IC (MyKad) = exactly 12 digits. Phone = 9-11 digits (any leading form).
 function classifyQuery(raw) {
   const digits = cleanDigits(raw);
   if (digits.length === 12) {
     return { type: "ic", value: digits };
   }
   const phone = normalizePhone(digits);
-  if (phone.length >= 9 && phone.length <= 11 && phone.startsWith("0")) {
+  if (phone.length >= 9 && phone.length <= 11) {
     return { type: "phone", value: phone };
   }
   return { type: "invalid", value: digits };
+}
+
+// Last-9-digit key — absorbs missing leading 0 ("197341415") and 60/0 variants.
+function phoneKey(raw) {
+  const d = normalizePhone(raw);
+  return d.length >= 9 ? d.slice(-9) : "";
 }
 
 function esc(s) {
@@ -68,6 +74,7 @@ if (typeof module !== "undefined" && module.exports) {
     esc,
     maskIC,
     maskPhone,
+    phoneKey,
     isWithinWindow,
   };
 }

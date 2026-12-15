@@ -200,8 +200,9 @@ function findMatches_(cls) {
   for (let i = 1; i < data.length; i++) {
     const stored = cls.type === "ic"
       ? cleanDigits_(data[i][col])
-      : normalizePhone_(data[i][col]);
-    if (stored && stored === cls.value) {
+      : phoneKey_(data[i][col]);
+    const wanted = cls.type === "ic" ? cls.value : phoneKey_(cls.value);
+    if (stored && stored === wanted) {
       out.push({
         rowIndex: i + 1,
         nama: String(data[i][1] || "-").trim(),
@@ -254,10 +255,16 @@ function classify_(raw) {
   const digits = cleanDigits_(raw);
   if (digits.length === 12) return { type: "ic", value: digits };
   const phone = normalizePhone_(digits);
-  if (phone.length >= 9 && phone.length <= 11 && phone.charAt(0) === "0") {
+  if (phone.length >= 9 && phone.length <= 11) {
     return { type: "phone", value: phone };
   }
   return { type: "invalid", value: digits };
+}
+
+// Last-9-digit key — absorbs missing leading 0 and 60/0 variants in stored data.
+function phoneKey_(raw) {
+  const d = normalizePhone_(raw);
+  return d.length >= 9 ? d.slice(-9) : "";
 }
 
 function maskIC_(ic) {
