@@ -1,0 +1,303 @@
+/**
+ * GEMA JOHOR 2026 — Event Check-In Backend (Google Apps Script Web App)
+ * Sheet : "Form Responses 1" inside "BORANG PENDAFTARAN GEMA (Responses)"
+ *
+ * DEPLOY: Extensions > Apps Script > Deploy > New deployment > Web app
+ *         Execute as: Me  |  Who has access: Anyone
+ * SETUP : 1) Run setup() once from the editor.
+ *         2) Project Settings > Script Properties > add  STAFF_PIN = <pin>
+ *            (never commit the PIN to this repo)
+ * WINDOW: Check-in open/close times live in the CONFIG tab (yyyy-MM-dd HH:mm, KL time).
+ */
+
+const SHEET_NAME   = "Form Responses 1";
+const LOG_SHEET    = "LOG";
+const CONFIG_SHEET = "CONFIG";
+const PIN_PROP     = "STAFF_PIN";
+const TZ           = "Asia/Kuala_Lumpur";
+
+// 0-based column indexes in the response sheet
+const C_IC     = 2;  // NO KAD PENGENALAN
+const C_PHONE  = 3;  // NO TELEFON
+const C_STATUS = 7;  // STATUS_KEHADIRAN
+const C_MASA   = 8;  // MASA_MASUK
+const C_NOTES  = 9;  // KAUNTER_NOTES
+
+/* ------------------------------ HTTP entry ------------------------------ */
+
+function doGet() {
+  return json_({ status: "OK", message: "GEMA 2026 Check-In API Active" });
+}
+
+function doPost(e) {
+  let payload;
+  try {
+    payload = JSON.parse(e.postData.contents);
+  } catch (err) {
+    return json_({ status: "ERROR", message: "Permintaan tidak sah." });
+  }
+  const action = String(payload.action || "").trim();
+
+  try {
+    switch (action) {
+      case "lookup":        return json_(handleLookup(payload.q));
+      case "confirm":       return json_(withLock_(function () { return handleConfirm(payload.q, payload.rowRef); }));
+      case "staff_list":    return json_(handleStaffList(payload.pin));
+      case "staff_checkin": return json_(withLock_(function () { return handleStaffCheckin(payload.pin, payload.rowIndex); }));
+      default:              return json_({ status: "ERROR", message: "Tindakan tidak sah." });
+    }
+  } catch (err) {
+    return json_({ status: "ERROR", message: "Sistem sibuk, sila imbas semula." });
+  }
+}
+
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { status: "ERROR", message: "Sistem sibuk. Sila cuba sebentar lagi." };
+  }
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------ Guest flow ------------------------------ */
+
+function handleLookup(rawQ) {
+  const cls = classify_(rawQ);
+  if (cls.type === "invalid") {
+    return { status: "INVALID", message: "Sila masukkan No. Telefon atau No. Kad Pengenalan yang sah." };
+  }
+  const matches = findMatches_(cls);
+  if (matches.length === 0) {
+    log_("lookup", cls.value, "TIADA", "");
+    return { status: "TIADA", message: "Rekod tidak dijumpai. Sila ke Kaunter Semakan / Urus Setia." };
+  }
+  return {
+    status: "FOUND",
+    matches: matches.map(function (m) {
+      return {
+        rowRef: m.rowIndex,
+        nama: m.nama,
+        ic: maskIC_(m.ic),
+        agensi: m.agensi,
+        hadir: m.hadir,
+        masa: m.masa
+      };
+    })
+  };
+}
+
+function handleConfirm(rawQ, rowRef) {
+  const cfg = getConfig_();
+  const nowStr = nowKL_();
+  if (!isWithinWindow_(nowStr, cfg.open, cfg.close)) {
+    log_("confirm", cleanDigits_(rawQ), "DITUTUP", rowRef);
+    return { status: "DITUTUP", open: cfg.open, close: cfg.close,
+             message: "Pendaftaran masuk hanya dibuka pada " + cfg.open + " hingga " + cfg.close + "." };
+  }
+
+  const cls = classify_(rawQ);
+  if (cls.type === "invalid") {
+    return { status: "INVALID", message: "Input tidak sah." };
+  }
+
+  const sheet = getSheet_();
+  const matches = findMatches_(cls);
+  let target = null;
+  for (let i = 0; i < matches.length; i++) {
+    if (String(matches[i].rowIndex) === String(rowRef)) { target = matches[i]; break; }
+  }
+  // Reject forged rowRef — must belong to this query's match set.
+  if (!target) {
+    log_("confirm", cls.value, "ROWREF_DITOLAK", rowRef);
+    return { status: "ERROR", message: "Rekod tidak sepadan. Sila semak semula." };
+  }
+
+  if (target.hadir) {
+    log_("confirm", cls.value, "SUDAH_HADIR", target.rowIndex);
+    return { status: "SUDAH_HADIR", nama: target.nama, masa: target.masa };
+  }
+
+  const stamp = nowFull_();
+  sheet.getRange(target.rowIndex, C_STATUS + 1, 1, 3)
+       .setValues([["HADIR", stamp, "QR_SELF"]]);
+  SpreadsheetApp.flush();
+  log_("confirm", cls.value, "HADIR", target.rowIndex);
+  return { status: "HADIR", nama: target.nama, agensi: target.agensi, masa: stamp };
+}
+
+/* ------------------------------ Staff flow ------------------------------ */
+
+function pinOk_(pin) {
+  const expected = PropertiesService.getScriptProperties().getProperty(PIN_PROP);
+  return !!expected && String(pin || "") === expected;
+}
+
+function handleStaffList(pin) {
+  if (!pinOk_(pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
+
+  const data = getSheet_().getDataRange().getDisplayValues();
+  const list = [];
+  let hadir = 0;
+  for (let i = 1; i < data.length; i++) {
+    const nama = String(data[i][1] || "").trim();
+    if (!nama) continue;
+    const isHadir = String(data[i][C_STATUS] || "").trim().toUpperCase() === "HADIR";
+    if (isHadir) hadir++;
+    list.push({
+      rowIndex: i + 1,
+      nama: nama,
+      ic: String(data[i][C_IC] || "").trim(),
+      telefon: String(data[i][C_PHONE] || "").trim(),
+      perniagaan: String(data[i][5] || "").trim(),
+      agensi: String(data[i][6] || "").trim(),
+      hadir: isHadir,
+      masa: String(data[i][C_MASA] || "")
+    });
+  }
+  return { status: "OK", summary: { total: list.length, hadir: hadir }, attendees: list };
+}
+
+function handleStaffCheckin(pin, rowIndex) {
+  if (!pinOk_(pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
+
+  const sheet = getSheet_();
+  const row = parseInt(rowIndex, 10);
+  if (!row || row < 2 || row > sheet.getLastRow()) {
+    return { status: "ERROR", message: "Baris tidak sah." };
+  }
+  const nama = String(sheet.getRange(row, 2).getDisplayValue() || "").trim();
+  if (!nama) return { status: "ERROR", message: "Baris kosong." };
+
+  const stamp = nowFull_();
+  sheet.getRange(row, C_STATUS + 1, 1, 3)
+       .setValues([["HADIR", stamp, "STAFF_OVERRIDE"]]);
+  SpreadsheetApp.flush();
+  log_("staff_checkin", "-", "HADIR", row);
+  return { status: "HADIR", nama: nama, masa: stamp };
+}
+
+/* ------------------------------ Sheet helpers ------------------------------ */
+
+function getSheet_() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  if (!sheet) throw new Error("Tab '" + SHEET_NAME + "' tidak dijumpai.");
+  ensureHeaders_(sheet);
+  return sheet;
+}
+
+function ensureHeaders_(sheet) {
+  if (!String(sheet.getRange(1, C_STATUS + 1).getDisplayValue()).trim()) {
+    sheet.getRange(1, C_STATUS + 1, 1, 3)
+         .setValues([["STATUS_KEHADIRAN", "MASA_MASUK", "KAUNTER_NOTES"]]);
+  }
+}
+
+// Match by IC (col C) or phone (col D) depending on input type.
+function findMatches_(cls) {
+  const data = getSheet_().getDataRange().getDisplayValues(); // keeps leading zeros
+  const col = cls.type === "ic" ? C_IC : C_PHONE;
+  const out = [];
+  for (let i = 1; i < data.length; i++) {
+    const stored = cls.type === "ic"
+      ? cleanDigits_(data[i][col])
+      : normalizePhone_(data[i][col]);
+    if (stored && stored === cls.value) {
+      out.push({
+        rowIndex: i + 1,
+        nama: String(data[i][1] || "-").trim(),
+        ic: cleanDigits_(data[i][C_IC]),
+        telefon: String(data[i][C_PHONE] || ""),
+        agensi: String(data[i][6] || "-").trim(),
+        hadir: String(data[i][C_STATUS] || "").trim().toUpperCase() === "HADIR",
+        masa: String(data[i][C_MASA] || "")
+      });
+    }
+  }
+  return out;
+}
+
+function getConfig_() {
+  const cfg = { open: "", close: "" };
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET);
+  if (sheet) {
+    const v = sheet.getDataRange().getDisplayValues();
+    for (let i = 0; i < v.length; i++) {
+      const k = String(v[i][0] || "").trim().toUpperCase();
+      if (k === "CHECKIN_OPEN")  cfg.open  = String(v[i][1] || "").trim();
+      if (k === "CHECKIN_CLOSE") cfg.close = String(v[i][1] || "").trim();
+    }
+  }
+  return cfg;
+}
+
+function log_(action, q, result, row) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(LOG_SHEET);
+    if (!sheet) return;
+    const masked = maskIC_(q);
+    sheet.appendRow([nowFull_(), action, masked, String(result), String(row || "")]);
+  } catch (e) { /* logging must never break check-in */ }
+}
+
+/* ------------------------------ Utils (mirror js/event-utils.js) ------------------------------ */
+
+function cleanDigits_(raw) { return String(raw || "").replace(/\D/g, ""); }
+
+function normalizePhone_(raw) {
+  let d = cleanDigits_(raw);
+  if (d.indexOf("60") === 0 && d.length >= 10) d = "0" + d.slice(2);
+  return d;
+}
+
+function classify_(raw) {
+  const digits = cleanDigits_(raw);
+  if (digits.length === 12) return { type: "ic", value: digits };
+  const phone = normalizePhone_(digits);
+  if (phone.length >= 9 && phone.length <= 11 && phone.charAt(0) === "0") {
+    return { type: "phone", value: phone };
+  }
+  return { type: "invalid", value: digits };
+}
+
+function maskIC_(ic) {
+  const d = cleanDigits_(ic);
+  if (d.length < 6) return d ? "***" : "";
+  return d.slice(0, 3) + "********" + d.slice(-2);
+}
+
+function isWithinWindow_(nowStr, openStr, closeStr) {
+  if (openStr && nowStr < openStr) return false;
+  if (closeStr && nowStr > closeStr) return false;
+  return true;
+}
+
+function nowKL_()   { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"); }
+function nowFull_() { return Utilities.formatDate(new Date(), TZ, "dd/MM/yyyy HH:mm:ss"); }
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ------------------------------ Setup (run once) ------------------------------ */
+
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let log = ss.getSheetByName(LOG_SHEET);
+  if (!log) log = ss.insertSheet(LOG_SHEET);
+  log.getRange(1, 1, 1, 5).setValues([["MASA", "TINDAKAN", "QUERY_MASKED", "HASIL", "BARIS"]]);
+
+  let cfg = ss.getSheetByName(CONFIG_SHEET);
+  if (!cfg) cfg = ss.insertSheet(CONFIG_SHEET);
+  cfg.getRange(1, 1, 4, 2).setValues([
+    ["CHECKIN_OPEN",  "2026-12-17 07:00"],
+    ["CHECKIN_CLOSE", "2026-12-17 13:00"],
+    ["", ""],
+    ["Nota: format yyyy-MM-dd HH:mm (masa Malaysia). Kosongkan untuk tanpa had.", ""]
+  ]);
+
+  ensureHeaders_(getSheet_());
+  Logger.log("Setup selesai. Sekarang set STAFF_PIN di Project Settings > Script Properties.");
+}

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; font-src 'self';" />
+  <title>Konsol Urus Setia - GEMA 2026</title>
+  <style>
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:#0f172a; color:#f8fafc; padding:16px; }
+    .wrap { max-width:760px; margin:0 auto; }
+    h1 { font-size:1.15rem; margin:0 0 12px; color:#fbbf24; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+    .stat-box { background:#1e293b; padding:14px; border-radius:10px; text-align:center; }
+    .stat-box span { display:block; font-size:1.5rem; font-weight:800; color:#38bdf8; font-variant-numeric:tabular-nums; }
+    .stat-box small { color:#94a3b8; font-size:.78rem; }
+    .bar { display:flex; gap:8px; margin-bottom:14px; }
+    input { flex:1; padding:12px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#fff; font-size:1rem; }
+    button { padding:12px 16px; border-radius:8px; border:none; font-weight:700; cursor:pointer; background:#2563eb; color:#fff; }
+    .item { background:#1e293b; padding:14px; border-radius:10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .item-info strong { display:block; font-size:1rem; }
+    .item-info span { font-size:.84rem; color:#94a3b8; display:block; margin-top:2px; }
+    .btn-hadir { background:#16a34a; white-space:nowrap; }
+    .tag-hadir { background:#065f46; color:#6ee7b7; padding:6px 10px; border-radius:6px; font-size:.8rem; font-weight:700; white-space:nowrap; text-align:center; font-variant-numeric:tabular-nums; }
+    .empty { color:#94a3b8; text-align:center; padding:30px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>KONSOL URUS SETIA &mdash; GEMA 2026</h1>
+    <div class="stats">
+      <div class="stat-box"><span id="stTotal">-</span><small>JUMLAH DAFTAR</small></div>
+      <div class="stat-box"><span id="stHadir" style="color:#4ade80">-</span><small>TELAH HADIR</small></div>
+      <div class="stat-box"><span id="stBelum" style="color:#facc15">-</span><small>BELUM HADIR</small></div>
+    </div>
+    <div class="bar">
+      <input type="text" id="searchBox" placeholder="Cari Nama / IC / Telefon / Perniagaan / Agensi..." />
+      <button onclick="loadData()">Muat Semula</button>
+    </div>
+    <div id="listContainer"><div class="empty">Memuatkan senarai peserta...</div></div>
+  </div>
+
+  <script src="js/event-utils.js"></script>
+  <script>
+    var API_URL = "PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE";
+
+    var PIN = sessionStorage.getItem("gema_pin") || "";
+    var attendees = [];
+
+    document.getElementById("searchBox").addEventListener("input", renderList);
+
+    function api(body) {
+      return fetch(API_URL, { method: "POST", body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); });
+    }
+
+    function ensurePin() {
+      if (PIN) return true;
+      PIN = prompt("Masukkan PIN Urus Setia:") || "";
+      if (PIN) { sessionStorage.setItem("gema_pin", PIN); return true; }
+      return false;
+    }
+
+    function loadData() {
+      if (!ensurePin()) return;
+      document.getElementById("listContainer").innerHTML = '<div class="empty">Memuatkan...</div>';
+      api({ action: "staff_list", pin: PIN }).then(function (data) {
+        if (data.status !== "OK") {
+          alert(data.message || "PIN tidak sah.");
+          sessionStorage.removeItem("gema_pin"); PIN = "";
+          document.getElementById("listContainer").innerHTML = '<div class="empty">Akses ditolak.</div>';
+          return;
+        }
+        attendees = data.attendees;
+        document.getElementById("stTotal").textContent = data.summary.total;
+        document.getElementById("stHadir").textContent = data.summary.hadir;
+        document.getElementById("stBelum").textContent = data.summary.total - data.summary.hadir;
+        renderList();
+      }).catch(function () {
+        document.getElementById("listContainer").innerHTML = '<div class="empty">Ralat rangkaian.</div>';
+      });
+    }
+
+    function renderList() {
+      var q = document.getElementById("searchBox").value.toLowerCase().trim();
+      var html = "";
+      var count = 0;
+      for (var i = 0; i < attendees.length && count < 60; i++) {
+        var a = attendees[i];
+        if (q) {
+          var hay = (a.nama + " " + a.ic + " " + a.telefon + " " + a.perniagaan + " " + a.agensi).toLowerCase();
+          if (hay.indexOf(q) === -1) continue;
+        }
+        count++;
+        html += '<div class="item"><div class="item-info">'
+          + "<strong>" + esc(a.nama) + "</strong>"
+          + "<span>IC: " + esc(a.ic) + " &bull; Tel: " + esc(a.telefon) + "</span>"
+          + "<span>" + esc(a.perniagaan) + " &bull; " + esc(a.agensi) + "</span>"
+          + "</div>"
+          + (a.hadir
+              ? '<div class="tag-hadir">HADIR<br><small>' + esc(a.masa) + "</small></div>"
+              : '<button class="btn-hadir" onclick="manualCheckIn(' + a.rowIndex + ')">SAHKAN MASUK</button>')
+          + "</div>";
+      }
+      document.getElementById("listContainer").innerHTML =
+        html || '<div class="empty">Tiada rekod sepadan.</div>';
+    }
+
+    function manualCheckIn(rowIndex) {
+      var nama = "";
+      for (var i = 0; i < attendees.length; i++) {
+        if (attendees[i].rowIndex === rowIndex) { nama = attendees[i].nama; break; }
+      }
+      if (!confirm("Sahkan kehadiran manual untuk:\n" + nama + "?")) return;
+      api({ action: "staff_checkin", pin: PIN, rowIndex: rowIndex }).then(function (data) {
+        if (data.status === "HADIR") loadData();
+        else alert(data.message || "Gagal.");
+      });
+    }
+
+    loadData();
+    setInterval(loadData, 60000);
+  </script>
+</body>
+</html>
