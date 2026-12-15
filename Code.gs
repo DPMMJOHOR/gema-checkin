@@ -124,7 +124,7 @@ function handleConfirm(rawQ, rowRef) {
 
   const stamp = nowFull_();
   sheet.getRange(target.rowIndex, C_STATUS + 1, 1, 3)
-       .setValues([["HADIR", stamp, "QR_SELF"]]);
+       .setValues([["HADIR", stamp, notesFor_(sheet, target.rowIndex, "QR_SELF")]]);
   SpreadsheetApp.flush();
   log_("confirm", cls.value, "HADIR", target.rowIndex);
   return { status: "HADIR", nama: target.nama, agensi: target.agensi, perniagaan: target.perniagaan, masa: stamp };
@@ -149,7 +149,7 @@ function handleStaffList(pin) {
     if (!nama) continue;
     const isHadir = String(data[i][C_STATUS] || "").trim().toUpperCase() === "HADIR";
     if (isHadir) hadir++;
-    if (String(data[i][C_NOTES] || "").trim().toUpperCase() === WALKIN_FLAG) walkin++;
+    if (String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1) walkin++;
     list.push({
       rowIndex: i + 1,
       nama: nama,
@@ -159,7 +159,7 @@ function handleStaffList(pin) {
       agensi: String(data[i][6] || "").trim(),
       hadir: isHadir,
       masa: String(data[i][C_MASA] || ""),
-      walkin: String(data[i][C_NOTES] || "").trim().toUpperCase() === WALKIN_FLAG
+      walkin: String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1
     });
   }
   return {
@@ -209,11 +209,17 @@ function handleStaffAdd(payload) {
   return { status: "OK", rowIndex: rowIndex, nama: nama.toUpperCase(), baki: max - used - 1 };
 }
 
+// Stamps overwrite col J — preserve the WALK_IN marker so walk-ins stay identifiable.
+function notesFor_(sheet, row, method) {
+  const existing = String(sheet.getRange(row, C_NOTES + 1).getDisplayValue() || "").toUpperCase();
+  return existing.indexOf(WALKIN_FLAG) !== -1 ? WALKIN_FLAG + "|" + method : method;
+}
+
 function countWalkins_() {
   const data = getSheet_().getDataRange().getDisplayValues();
   let n = 0;
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][C_NOTES] || "").trim().toUpperCase() === WALKIN_FLAG) n++;
+    if (String(data[i][C_NOTES] || "").toUpperCase().indexOf(WALKIN_FLAG) !== -1) n++;
   }
   return n;
 }
@@ -236,7 +242,7 @@ function handleStaffCheckin(pin, rowIndex) {
 
   const stamp = nowFull_();
   sheet.getRange(row, C_STATUS + 1, 1, 3)
-       .setValues([["HADIR", stamp, "STAFF_OVERRIDE"]]);
+       .setValues([["HADIR", stamp, notesFor_(sheet, row, "STAFF_OVERRIDE")]]);
   SpreadsheetApp.flush();
   log_("staff_checkin", "-", "HADIR", row);
   return { status: "HADIR", nama: nama, masa: stamp };
