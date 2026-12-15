@@ -11,7 +11,7 @@
     body { margin:0; background:#0f1a4a; color:#f8fafc; padding:16px; }
     .wrap { max-width:760px; margin:0 auto; }
     h1 { font-size:1.15rem; margin:0 0 12px; color:#ffd166; }
-    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
     .stat-box { background:#1a2560; padding:14px; border-radius:10px; text-align:center; }
     .stat-box span { display:block; font-size:1.5rem; font-weight:800; color:#7da2ff; font-variant-numeric:tabular-nums; }
     .stat-box small { color:#9aa7d0; font-size:.78rem; }
@@ -23,7 +23,15 @@
     .item-info span { font-size:.84rem; color:#9aa7d0; display:block; margin-top:2px; }
     .btn-hadir { background:#16a34a; white-space:nowrap; }
     .tag-hadir { background:#065f46; color:#6ee7b7; padding:6px 10px; border-radius:6px; font-size:.8rem; font-weight:700; white-space:nowrap; text-align:center; font-variant-numeric:tabular-nums; }
+    .tag-walkin { color:#ffd166; font-size:.75rem; font-weight:700; }
     .empty { color:#9aa7d0; text-align:center; padding:30px 0; }
+    .walkin-panel { display:none; background:#1a2560; border:1px solid #3d4fa0; border-radius:10px; padding:16px; margin-bottom:14px; }
+    .walkin-panel.open { display:block; }
+    .walkin-panel h2 { margin:0 0 12px; font-size:1rem; color:#ffd166; }
+    .walkin-panel label { display:block; font-size:.78rem; color:#9aa7d0; margin:10px 0 4px; }
+    .walkin-panel input { width:100%; }
+    .walkin-panel .row { display:flex; gap:8px; margin-top:14px; }
+    .btn-add { background:#16a34a; flex:1; }
   </style>
 </head>
 <body>
@@ -34,10 +42,27 @@
       <div class="stat-box"><span id="stTotal">-</span><small>JUMLAH DAFTAR</small></div>
       <div class="stat-box"><span id="stHadir" style="color:#7ff0a8">-</span><small>TELAH HADIR</small></div>
       <div class="stat-box"><span id="stBelum" style="color:#ffd166">-</span><small>BELUM HADIR</small></div>
+      <div class="stat-box"><span id="stWalkin" style="color:#ff9f6e">-</span><small>WALK-IN</small></div>
     </div>
     <div class="bar">
       <input type="text" id="searchBox" placeholder="Cari Nama / IC / Telefon / Perniagaan / Agensi..." />
       <button onclick="loadData()">Muat Semula</button>
+      <button id="btnWalkinToggle" onclick="toggleWalkin()" style="background:#16a34a">+ WALK-IN</button>
+    </div>
+    <div class="walkin-panel" id="walkinPanel">
+      <h2>DAFTAR PESERTA WALK-IN</h2>
+      <label>NAMA PENUH *</label>
+      <input type="text" id="wNama" placeholder="Cth: Ahmad bin Ali" />
+      <label>NO. TELEFON *</label>
+      <input type="tel" id="wTelefon" placeholder="Cth: 0123456789" />
+      <label>NO. KAD PENGENALAN (opsyenal)</label>
+      <input type="tel" id="wIc" placeholder="12 digit, atau kosongkan" />
+      <label>NAMA PERNIAGAAN (opsyenal)</label>
+      <input type="text" id="wPerniagaan" placeholder="Cth: Ali Enterprise" />
+      <div class="row">
+        <button class="btn-add" id="btnAdd" onclick="addWalkin()">DAFTAR</button>
+        <button onclick="toggleWalkin()">Batal</button>
+      </div>
     </div>
     <div id="listContainer"><div class="empty">Memuatkan senarai peserta...</div></div>
   </div>
@@ -77,6 +102,7 @@
         document.getElementById("stTotal").textContent = data.summary.total;
         document.getElementById("stHadir").textContent = data.summary.hadir;
         document.getElementById("stBelum").textContent = data.summary.total - data.summary.hadir;
+        document.getElementById("stWalkin").textContent = (data.summary.walkin || 0) + "/" + (data.summary.walkinMax || 30);
         renderList();
       }).catch(function () {
         document.getElementById("listContainer").innerHTML = '<div class="empty">Ralat rangkaian.</div>';
@@ -95,7 +121,7 @@
         }
         count++;
         html += '<div class="item"><div class="item-info">'
-          + "<strong>" + esc(a.nama) + "</strong>"
+          + "<strong>" + esc(a.nama) + (a.walkin ? ' <em class="tag-walkin">WALK-IN</em>' : "") + "</strong>"
           + "<span>IC: " + esc(a.ic) + " &bull; Tel: " + esc(a.telefon) + "</span>"
           + "<span>" + esc(a.perniagaan) + " &bull; " + esc(a.agensi) + "</span>"
           + "</div>"
@@ -105,7 +131,38 @@
           + "</div>";
       }
       document.getElementById("listContainer").innerHTML =
-        html || '<div class="empty">Tiada rekod sepadan.</div>';
+        html || '<div class="empty">TIADA REKOD PENDAFTARAN.<br><small>Jika peserta baru, gunakan butang + WALK-IN di atas.</small></div>';
+    }
+
+    function toggleWalkin() {
+      var p = document.getElementById("walkinPanel");
+      p.classList.toggle("open");
+      if (p.classList.contains("open")) document.getElementById("wNama").focus();
+    }
+
+    function addWalkin() {
+      if (!ensurePin()) return;
+      var nama = document.getElementById("wNama").value.trim();
+      var telefon = document.getElementById("wTelefon").value.trim();
+      var ic = document.getElementById("wIc").value.trim();
+      var perniagaan = document.getElementById("wPerniagaan").value.trim();
+      if (!nama || !telefon) { alert("Nama dan No. Telefon wajib diisi."); return; }
+      var btn = document.getElementById("btnAdd");
+      btn.disabled = true; btn.textContent = "MENDAFTAR...";
+      api({ action: "staff_add", pin: PIN, nama: nama, telefon: telefon, ic: ic, perniagaan: perniagaan })
+        .then(function (data) {
+          if (data.status === "OK") {
+            alert(data.nama + " berjaya didaftarkan sebagai WALK-IN.\nBaki slot: " + data.baki);
+            ["wNama", "wTelefon", "wIc", "wPerniagaan"].forEach(function (id) { document.getElementById(id).value = ""; });
+            toggleWalkin();
+            document.getElementById("searchBox").value = telefon;
+            loadData();
+          } else {
+            alert(data.message || "Gagal mendaftar.");
+          }
+        })
+        .catch(function () { alert("Ralat sambungan rangkaian. Cuba lagi."); })
+        .finally(function () { btn.disabled = false; btn.textContent = "DAFTAR"; });
     }
 
     function manualCheckIn(rowIndex) {
