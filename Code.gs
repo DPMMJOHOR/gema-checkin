@@ -79,6 +79,7 @@ function handleLookup(rawQ) {
         nama: m.nama,
         ic: maskIC_(m.ic),
         agensi: m.agensi,
+        perniagaan: m.perniagaan,
         hadir: m.hadir,
         masa: m.masa
       };
@@ -122,7 +123,7 @@ function handleConfirm(rawQ, rowRef) {
        .setValues([["HADIR", stamp, "QR_SELF"]]);
   SpreadsheetApp.flush();
   log_("confirm", cls.value, "HADIR", target.rowIndex);
-  return { status: "HADIR", nama: target.nama, agensi: target.agensi, masa: stamp };
+  return { status: "HADIR", nama: target.nama, agensi: target.agensi, perniagaan: target.perniagaan, masa: stamp };
 }
 
 /* ------------------------------ Staff flow ------------------------------ */
@@ -208,6 +209,7 @@ function findMatches_(cls) {
         nama: String(data[i][1] || "-").trim(),
         ic: cleanDigits_(data[i][C_IC]),
         telefon: String(data[i][C_PHONE] || ""),
+        perniagaan: String(data[i][5] || "-").trim(),
         agensi: String(data[i][6] || "-").trim(),
         hadir: String(data[i][C_STATUS] || "").trim().toUpperCase() === "HADIR",
         masa: String(data[i][C_MASA] || "")
