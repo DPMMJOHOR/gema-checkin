@@ -18,7 +18,17 @@ function normalizePhone(raw) {
   return d;
 }
 
+// Names: uppercase, collapse spaces, keep letters/digits/@ only.
+function normalizeName(raw) {
+  return String(raw || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9@ ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // IC (MyKad) = exactly 12 digits. Phone = 9-11 digits (any leading form).
+// Otherwise, input with >=3 letters is treated as a name search.
 function classifyQuery(raw) {
   const digits = cleanDigits(raw);
   if (digits.length === 12) {
@@ -27,6 +37,10 @@ function classifyQuery(raw) {
   const phone = normalizePhone(digits);
   if (phone.length >= 9 && phone.length <= 11) {
     return { type: "phone", value: phone };
+  }
+  const name = normalizeName(raw);
+  if ((name.match(/[A-Z]/g) || []).length >= 3) {
+    return { type: "name", value: name };
   }
   return { type: "invalid", value: digits };
 }

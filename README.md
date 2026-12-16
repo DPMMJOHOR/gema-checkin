@@ -3,7 +3,7 @@
 Sistem check-in ringkas untuk **PROGRAM GERAKAN EKONIAGA MADANI 2026**
 (17 Disember 2026 · KSL Resort & Hotel, Johor Bahru).
 
-**Aliran tetamu:** Imbas QR → masukkan No. Telefon *atau* No. Kad Pengenalan →
+**Aliran tetamu:** Imbas QR → masukkan Nama, No. Telefon *atau* No. Kad Pengenalan →
 rekod dijumpai → tekan **HADIR** → skrin "SELAMAT DATANG" ditunjukkan kepada
 petugas untuk menebus doorgift.
 

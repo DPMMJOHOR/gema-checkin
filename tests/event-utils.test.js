@@ -50,7 +50,14 @@ test("classifyQuery: invalid lengths", () => {
   assert.equal(classifyQuery("12345678").type, "invalid");
   assert.equal(classifyQuery("1234567890123").type, "invalid"); // 13 digits
   assert.equal(classifyQuery("").type, "invalid");
-  assert.equal(classifyQuery("abc").type, "invalid");
+  assert.equal(classifyQuery("ab").type, "invalid"); // too short for a name
+});
+
+test("classifyQuery: letters = name search", () => {
+  assert.deepEqual(classifyQuery("sharifah fadzilah"),
+    { type: "name", value: "SHARIFAH FADZILAH" });
+  assert.equal(classifyQuery("abc").type, "name");
+  assert.equal(classifyQuery(" alauyah  binti ali@ibrahim ").value, "ALAUYAH BINTI ALI@IBRAHIM");
 });
 
 test("esc neutralizes XSS payloads", () => {

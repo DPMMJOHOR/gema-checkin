@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1240px; height:1754px; }
+  body { font-family:'Segoe UI',Roboto,Arial,sans-serif; background:linear-gradient(180deg,#ffffff 0%,#eaf3fb 55%,#d7e8f7 100%); display:flex; flex-direction:column; }
+  .strip { width:100%; display:block; }
+  .hero { padding:28px 60px 10px; text-align:center; }
+  .hero img { width:100%; max-width:760px; border-radius:18px; box-shadow:0 8px 24px rgba(15,26,74,.18); }
+  h1 { text-align:center; color:#0f1a4a; font-size:64px; font-weight:900; letter-spacing:1px; margin:18px 60px 4px; text-transform:uppercase; }
+  .sub { text-align:center; color:#c8102e; font-size:30px; font-weight:700; margin:0 60px 26px; }
+  .qr-card { margin:0 auto; background:#fff; border:6px solid #0f1a4a; border-radius:28px; padding:34px 44px; text-align:center; box-shadow:0 14px 40px rgba(15,26,74,.22); }
+  .qr-card img { width:520px; height:520px; display:block; }
+  .url { margin-top:14px; font-size:24px; font-weight:700; color:#0f1a4a; word-break:break-all; }
+  .steps { display:flex; justify-content:center; gap:26px; margin:34px 70px 20px; }
+  .step { flex:1; background:#0f1a4a; color:#fff; border-radius:16px; padding:20px 16px; text-align:center; }
+  .step .n { display:inline-block; width:44px; height:44px; line-height:44px; border-radius:50%; background:#c8102e; font-size:26px; font-weight:900; margin-bottom:10px; }
+  .step p { font-size:19px; line-height:1.35; font-weight:600; }
+  .note { text-align:center; color:#0f1a4a; font-size:21px; font-weight:700; margin:8px 60px 0; }
+  .spacer { flex:1; }
+  .ribbon { width:100%; display:block; }
+</style>
+</head>
+<body>
+  <img class="strip" src="../assets/logo-strip.jpg" alt="">
+  <div class="hero"><img src="../assets/hero-banner.jpg" alt="GEMA 2026"></div>
+  <h1>Imbas &amp; Daftar Masuk</h1>
+  <div class="sub">PENDAFTARAN KEHADIRAN DIGITAL &mdash; TIADA BARISAN</div>
+  <div class="qr-card">
+    <img src="qr-code.png" alt="QR Code">
+    <div class="url">dpmmjohor.github.io/gema-checkin</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><p>Imbas kod QR dengan kamera telefon</p></div>
+    <div class="step"><span class="n">2</span><p>Masukkan No. Telefon atau No. Kad Pengenalan</p></div>
+    <div class="step"><span class="n">3</span><p>Tekan <b>HADIR</b> &amp; tunjuk skrin hijau kepada petugas</p></div>
+  </div>
+  <div class="note">Pendaftaran dibuka 7:00 pagi &ndash; 1:00 petang &bull; 17 Disember 2026 &bull; KSL Resort &amp; Hotel, JB</div>
+  <div class="spacer"></div>
+  <img class="ribbon" src="../assets/footer-ribbon.jpg" alt="">
+</body>
+</html>

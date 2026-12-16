@@ -41,7 +41,7 @@ Bila: IC tersalah taip dalam borang · tetamu tiada telefon/data · pertikaian "
 
 | Butang | Fungsi |
 |---|---|
-| **+ WALK-IN** | Daftar tetamu yang tidak berdaftar (had 30 — lihat `WALKIN_MAX` dalam CONFIG). Nama + telefon atau IC wajib. |
+| **+ WALK-IN** | Daftar tetamu yang tidak berdaftar (had 94 — lihat `WALKIN_MAX` dalam CONFIG). Nama + telefon atau IC wajib. |
 | **EDIT** | Betulkan nama/IC/telefon/perniagaan yang tersalah taip |
 | **LAPORAN** | Jana laporan kehadiran penuh — muat turun CSV atau cetak PDF |
 
@@ -52,7 +52,7 @@ Bila: IC tersalah taip dalam borang · tetamu tiada telefon/data · pertikaian "
 - **"Skrin saya hijau HADIR tapi saya baru sampai"** — mungkin telah check-in dari rumah;
   semak masa tertera. Jika masa itu sebelum ketibaan mereka, Urus Setia sahkan manual sahaja.
 - **"Nama saya takde dalam senarai"** — cari dulu dalam `staff.html`; jika benar tiada,
-  gunakan **+ WALK-IN** (had 30 orang).
+  gunakan **+ WALK-IN** (had 94 orang).
 - **Internet terputus / API rosak** — guna **senarai cetakan**; tandakan nama dengan pen,
   kemaskini sheet selepas program.
 

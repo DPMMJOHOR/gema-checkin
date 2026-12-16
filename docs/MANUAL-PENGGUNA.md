@@ -25,7 +25,7 @@ masing-masing — tanpa aplikasi, tanpa log masuk, tanpa barisan panjang di kaun
 
 1. Tetamu mengimbas **kod QR** yang dipamerkan di pintu masuk.
 2. Pelayar telefon terbuka ke halaman daftar masuk.
-3. Tetamu menaip **No. Telefon** ATAU **No. Kad Pengenalan** yang didaftarkan.
+3. Tetamu menaip **Nama**, **No. Telefon** ATAU **No. Kad Pengenalan** yang didaftarkan.
 4. Sistem memaparkan rekod pendaftaran tetamu.
 5. Tetamu menekan butang **HADIR**.
 6. Skrin **hijau** (pas doorgift) dipaparkan — tetamu menunjukkannya kepada
@@ -50,9 +50,9 @@ halaman pendaftaran.
 
 ![Halaman utama](screenshots/01-landing.png)
 
-### Langkah 2 — Masukkan No. Telefon atau No. IC
+### Langkah 2 — Masukkan Nama, No. Telefon atau No. IC
 
-Taip **salah satu** nombor yang anda gunakan semasa mendaftar:
+Taip **nama penuh** anda, atau **salah satu** nombor yang anda gunakan semasa mendaftar:
 
 - **No. Telefon** — contoh: `0112345678` (boleh juga dengan `6011...`)
 - **No. Kad Pengenalan** — 12 digit tanpa sengkang, contoh: `800104035124`
@@ -114,7 +114,7 @@ pendaftaran. Kemungkinan:
 
 **Tindakan:** Sila berjumpa dengan **Urus Setia** di Kaunter Semakan
 bersebelahan pintu masuk — anda boleh didaftarkan sebagai **walk-in** di tempat
-(tertakluk pada had 30 tempat).
+(tertakluk pada had 94 tempat).
 
 ### Skrin: BELUM DIBUKA / DITUTUP
 
@@ -141,7 +141,7 @@ tidak perlu masuk semula setiap kali).
 Konsol memaparkan:
 
 - **Ringkasan** — jumlah pendaftar, telah hadir, belum hadir, dan
-  **walk-in (x/30)** (kemas kini automatik setiap 60 saat)
+  **walk-in (x/94)** (kemas kini automatik setiap 60 saat)
 - **Kotak carian** — cari mengikut nama, IC, telefon, perniagaan, atau agensi
 - **Senarai peserta** — status setiap peserta (HADIR / BELUM); peserta walk-in
   bertanda `WALK-IN` kuning
@@ -174,7 +174,7 @@ boleh didaftarkan di tempat — **hanya oleh Urus Setia**:
 4. Terus tekan **SAHKAN MASUK** pada baris tersebut, atau minta tetamu
    melalui proses QR biasa.
 
-**Had:** maksimum **30 peserta walk-in** (tetapan `WALKIN_MAX` dalam tab
+**Had:** maksimum **94 peserta walk-in** (tetapan `WALKIN_MAX` dalam tab
 CONFIG). Apabila had dicapai, sistem memaparkan "Had walk-in telah dicapai" —
 ubah nilai CONFIG untuk menambah had, tiada redeploy diperlukan.
 
@@ -239,15 +239,16 @@ Dalam tab `CONFIG`:
 |---|---|---|
 | `CHECKIN_OPEN` | `2026-12-17 07:00` | Masa pendaftaran dibuka (`yyyy-MM-dd HH:mm`, masa Malaysia) |
 | `CHECKIN_CLOSE` | `2026-12-17 13:00` | Masa pendaftaran ditutup |
-| `WALKIN_MAX` | `30` | Had maksimum pendaftaran walk-in di tempat |
+| `WALKIN_MAX` | `94` | Had maksimum pendaftaran walk-in di tempat |
+| `EVENT_MAX` | `440` | Kapasiti dewan keseluruhan — semua peserta (pra-daftar + walk-in). Sistem menolak walk-in apabila jumlah mencecah had ini. |
 
 Kosongkan OPEN/CLOSE untuk membuka pendaftaran tanpa had masa (ujian).
-Naikkan `WALKIN_MAX` (cth. `60`) jika lebih ramai walk-in dijangka.
+Naikkan `WALKIN_MAX` jika lebih ramai walk-in dijangka — `EVENT_MAX` kekal sebagai siling kapasiti dewan.
 
 ### 4.3 Semakan Akhir Sebelum Hari Program
 
 - [ ] `CHECKIN_OPEN` / `CHECKIN_CLOSE` disahkan dalam tab CONFIG
-- [ ] `WALKIN_MAX` disahkan (asal: 30)
+- [ ] `WALKIN_MAX` disahkan (asal: 94)
 - [ ] **PIN Urus Setia ditukar** daripada `admin` kepada PIN sulit
       (Script Properties — minta setiausaha teknikal)
 - [ ] Kod QR kepada `https://dpmmjohor.github.io/gema-checkin/` dijana dan

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Manual Pengguna — Sistem Daftar Masuk QR GEMA 2026</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1a2340;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+  .page {
+    width: 210mm; min-height: 297mm;
+    padding: 16mm 16mm 14mm;
+    page-break-after: always;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  /* ---- cover ---- */
+  .cover { padding: 0; background: linear-gradient(180deg,#eaf4fb 0%,#ffffff 55%); align-items: stretch; }
+  .cover .logos { width: 100%; height: 34mm; object-fit: contain; padding: 8mm 12mm 0; }
+  .cover .hero { width: 78%; margin: 8mm auto 0; border-radius: 4mm; box-shadow: 0 3mm 8mm rgba(26,35,64,.18); }
+  .cover h1 { text-align:center; color:#101c46; font-size:24pt; margin-top:14mm; letter-spacing:.5px; }
+  .cover h2 { text-align:center; color:#c8102e; font-size:13pt; margin-top:2mm; font-weight:600; }
+  .cover .meta { text-align:center; margin-top:12mm; font-size:10.5pt; color:#334; line-height:1.9; }
+  .cover .meta b { color:#101c46; }
+  .cover .ribbon { position:absolute; bottom:0; left:0; width:100%; height:26mm; object-fit:cover; }
+
+  .foot { position:absolute; bottom:8mm; left:16mm; right:16mm; font-size:8pt; color:#889;
+          border-top:.4pt solid #ccd3e0; padding-top:2mm; display:flex; justify-content:space-between; }
+
+  h3.sec { color:#101c46; font-size:15pt; border-bottom:2px solid #c8102e; padding-bottom:2mm; margin-bottom:5mm; }
+  h4 { color:#101c46; font-size:11.5pt; margin:5mm 0 2mm; }
+  p { margin-bottom:2.5mm; }
+  ul, ol { margin:0 0 3mm 6mm; }
+  li { margin-bottom:1mm; }
+  code, .mono { font-family:Consolas,monospace; background:#eef1f7; padding:0 3px; border-radius:2px; font-size:9.5pt; }
+  .shot { text-align:center; margin:4mm 0; }
+  .shot img { max-height:118mm; max-width:100%; border:1px solid #ccd3e0; border-radius:2mm; box-shadow:0 1.5mm 4mm rgba(26,35,64,.15); }
+  .shot.wide img { max-height:95mm; }
+  .shot.sm img { max-height:72mm; }
+  .shot.md img { max-height:82mm; }
+  .shot.xs img { max-height:58mm; }
+  .cap { font-size:8.5pt; color:#667; margin-top:1.5mm; font-style:italic; }
+  table { width:100%; border-collapse:collapse; margin:3mm 0 4mm; font-size:9.5pt; }
+  th { background:#101c46; color:#fff; text-align:left; padding:1.8mm 2.5mm; }
+  td { border:.5pt solid #c5cbdb; padding:1.6mm 2.5mm; vertical-align:top; }
+  tr:nth-child(even) td { background:#f4f6fb; }
+  .grn { color:#0c7c3f; font-weight:700; } .red { color:#c8102e; font-weight:700; }
+  .note { background:#f0f6ff; border-left:3px solid #101c46; padding:2.5mm 3.5mm; margin:3mm 0; font-size:9.5pt; }
+  .warn { background:#fdf1f2; border-left:3px solid #c8102e; padding:2.5mm 3.5mm; margin:3mm 0; font-size:9.5pt; }
+  .chk { list-style:none; margin-left:1mm; }
+  .chk li::before { content:"☐ "; color:#101c46; font-weight:700; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="page cover">
+  <img class="logos" src="../assets/logo-strip.jpg" alt="">
+  <img class="hero" src="../assets/hero-banner.jpg" alt="GEMA 2026">
+  <h1>MANUAL PENGGUNA</h1>
+  <h2>Sistem Daftar Masuk QR — PROGRAM GERAKAN EKONIAGA MADANI 2026</h2>
+  <div class="meta">
+    <b>Tarikh:</b> 17 Disember 2026 &nbsp;•&nbsp; <b>Tempat:</b> KSL Resort &amp; Hotel, Johor Bahru<br>
+    <b>Dianjurkan oleh:</b> Majlis Amanah Rakyat (MARA)<br>
+    <b>Dengan kerjasama:</b> Dewan Perniagaan Melayu Malaysia (DPMM) Negeri Johor<br>
+    <b>Versi:</b> 2.0 &nbsp;•&nbsp; <b>Tarikh dokumen:</b> 15 Disember 2026<br>
+    <b>Untuk:</b> Jawatankuasa &amp; Petugas Pintu
+  </div>
+  <img class="ribbon" src="../assets/footer-ribbon.jpg" alt="">
+</div>
+
+<!-- ============ 1. PENGENALAN ============ -->
+<div class="page">
+  <h3 class="sec">1. Pengenalan</h3>
+  <p>Sistem ini membolehkan tetamu <b>mendaftar masuk sendiri</b> menggunakan telefon masing-masing — tanpa aplikasi, tanpa log masuk, tanpa barisan panjang di kaunter.</p>
+  <h4>Aliran ringkas</h4>
+  <ol>
+    <li>Tetamu mengimbas <b>kod QR</b> yang dipamerkan di pintu masuk.</li>
+    <li>Pelayar telefon terbuka ke halaman daftar masuk.</li>
+    <li>Tetamu menaip <b>No. Telefon</b> ATAU <b>No. Kad Pengenalan</b> yang didaftarkan.</li>
+    <li>Sistem memaparkan rekod pendaftaran tetamu.</li>
+    <li>Tetamu menekan butang <b>HADIR</b>.</li>
+    <li>Skrin <b>hijau</b> (pas doorgift) dipaparkan — tetamu menunjukkannya kepada petugas untuk masuk dan menebus cenderahati.</li>
+  </ol>
+  <h4>Pautan sistem</h4>
+  <table>
+    <tr><th style="width:42%">Komponen</th><th>Pautan</th></tr>
+    <tr><td>Halaman tetamu (QR)</td><td class="mono">https://dpmmjohor.github.io/gema-checkin/</td></tr>
+    <tr><td>Konsol Urus Setia</td><td class="mono">https://dpmmjohor.github.io/gema-checkin/staff.html</td></tr>
+    <tr><td>Simpanan data</td><td>Google Sheet <i>GEMA 2026 - Check-in Data</i></td></tr>
+  </table>
+
+  <h3 class="sec" style="margin-top:8mm">2. Panduan Tetamu — Langkah demi Langkah</h3>
+  <h4>Langkah 1 — Imbas Kod QR</h4>
+  <p>Imbas kod QR di pintu masuk menggunakan kamera telefon. Pelayar akan terbuka ke halaman pendaftaran.</p>
+  <div class="shot xs"><img src="screenshots/01-landing.png" alt="Halaman utama"><div class="cap">Rajah 1 — Halaman utama sistem daftar masuk</div></div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>2</span></div>
+</div>
+
+<!-- ============ Langkah 2-3 ============ -->
+<div class="page">
+  <h4>Langkah 2 — Masukkan No. Telefon atau No. IC</h4>
+  <p>Taip <b>salah satu</b> nombor yang anda gunakan semasa mendaftar:</p>
+  <ul>
+    <li><b>No. Telefon</b> — contoh: <code>0112345678</code> (boleh juga dengan <code>6011…</code>)</li>
+    <li><b>No. Kad Pengenalan</b> — 12 digit tanpa sengkang, contoh: <code>800104035124</code></li>
+  </ul>
+  <p>Tekan butang <b>SEMAK REKOD</b>.</p>
+
+  <h4>Langkah 3 — Sahkan Rekod Anda</h4>
+  <p>Sistem memaparkan nama anda (huruf besar), nama perniagaan dalam kurungan, dan nombor IC yang dilindungi (sebahagian disembunyikan untuk keselamatan).</p>
+  <div class="shot"><img src="screenshots/02-rekod.png" alt="Rekod ditemui"><div class="cap">Rajah 2 — Rekod pendaftaran ditemui</div></div>
+  <ul>
+    <li>Jika rekod betul → tekan butang hijau <b>HADIR</b>.</li>
+    <li>Jika bukan nama anda → tekan <b>"Bukan saya — kembali"</b> dan semak semula nombor.</li>
+  </ul>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>3</span></div>
+</div>
+
+<!-- ============ 3b + pas ============ -->
+<div class="page">
+  <h4>Langkah 3b — Jika Dua Nama Keluar</h4>
+  <p>Sesetengah nombor telefon dikongsi (contoh: suami-isteri atau dua pekerja satu talian). Sistem akan memaparkan senarai nama — <b>pilih nama anda sendiri</b>.</p>
+  <div class="shot sm"><img src="screenshots/03-pilih-nama.png" alt="Pilih nama"><div class="cap">Rajah 3 — Pemilihan nama bagi nombor telefon dikongsi</div></div>
+
+  <h4>Langkah 4 — Skrin Hijau: SELAMAT DATANG (Pas Doorgift)</h4>
+  <div class="shot sm"><img src="screenshots/04-welcome-pass.png" alt="Pas doorgift"><div class="cap">Rajah 4 — Pas doorgift digital</div></div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>4</span></div>
+</div>
+
+<!-- ============ pas detail + hadir ============ -->
+<div class="page">
+  <p>Ini ialah <b>pas masuk anda</b>. Apa yang dipaparkan:</p>
+  <ul>
+    <li>Lencana <b>SELAMAT DATANG</b></li>
+    <li><b>Nama penuh</b> anda</li>
+    <li><b>Nama perniagaan</b> dalam kurungan</li>
+    <li>Agensi dan <b>masa daftar masuk</b> direkodkan</li>
+    <li><b>Jam masa semasa</b> yang bergerak (bukti skrin ini hidup, bukan tangkapan layar)</li>
+  </ul>
+  <p><b>Tunjukkan skrin ini kepada petugas</b> untuk masuk dewan dan menebus doorgift. Tekan <b>Selesai</b> selepas selesai.</p>
+
+  <h4>Skrin Hijau: HADIR (Sudah Direkodkan)</h4>
+  <p>Jika anda <b>sudah mendaftar masuk</b> sebelum ini, skrin hijau akan muncul dengan lencana <b>HADIR</b> dan masa kehadiran asal anda. Skrin ini <b>masih sah</b> sebagai bukti pendaftaran — tunjukkan kepada petugas.</p>
+  <div class="shot"><img src="screenshots/05-sudah-hadir.png" alt="Hadir"><div class="cap">Rajah 5 — Skrin HADIR (kehadiran telah direkodkan)</div></div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>5</span></div>
+</div>
+
+<!-- ============ merah + ditutup ============ -->
+<div class="page">
+  <h4>Skrin Merah: TIADA REKOD PENDAFTARAN</h4>
+  <p>Maksudnya nombor yang ditaip <b>tidak sepadan</b> dengan mana-mana rekod pendaftaran. Kemungkinan:</p>
+  <ul>
+    <li>Anda mendaftar menggunakan nombor telefon lain</li>
+    <li>Berlaku kesilapan taip semasa mengisi borang pendaftaran</li>
+    <li>Pendaftaran belum diterima</li>
+  </ul>
+  <p><b>Tindakan:</b> Sila berjumpa dengan <b>Urus Setia</b> di Kaunter Semakan bersebelahan pintu masuk — anda boleh didaftarkan sebagai <b>walk-in</b> di tempat (tertakluk pada had 30 tempat).</p>
+  <div class="shot sm"><img src="screenshots/06-tiada-rekod.png" alt="Tiada rekod"><div class="cap">Rajah 6 — Tiada rekod pendaftaran</div></div>
+
+  <h4>Skrin: BELUM DIBUKA / DITUTUP</h4>
+  <p>Pendaftaran masuk hanya dibuka dalam tempoh rasmi program (<b>7:00 pagi – 1:00 petang, 17 Disember 2026</b>). Di luar tempoh itu, butang HADIR tidak akan berfungsi.</p>
+  <div class="shot sm"><img src="screenshots/07-ditutup.png" alt="Ditutup"><div class="cap">Rajah 7 — Pendaftaran belum dibuka / ditutup</div></div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>6</span></div>
+</div>
+
+<!-- ============ 3. URUS SETIA ============ -->
+<div class="page">
+  <h3 class="sec">3. Panduan Urus Setia — Kaunter Semakan</h3>
+  <h4>3.1 Membuka Konsol</h4>
+  <p>Buka <code>https://dpmmjohor.github.io/gema-checkin/staff.html</code> pada telefon atau tablet. Masukkan <b>PIN Urus Setia</b> apabila diminta (PIN disimpan dalam sesi — tidak perlu masuk semula setiap kali).</p>
+  <h4>3.2 Paparan Konsol</h4>
+  <div class="shot"><img src="screenshots/08-staff-console.png" alt="Konsol"><div class="cap">Rajah 8 — Konsol Urus Setia</div></div>
+  <ul>
+    <li><b>Ringkasan</b> — jumlah pendaftar, telah hadir, belum hadir, dan <b>walk-in (x/30)</b> (kemas kini automatik setiap 60 saat)</li>
+    <li><b>Kotak carian</b> — cari mengikut nama, IC, telefon, perniagaan, atau agensi</li>
+    <li><b>Senarai peserta</b> — status setiap peserta (HADIR / BELUM); peserta walk-in bertanda <code>WALK-IN</code> kuning</li>
+    <li>Jika carian tiada padanan → dipaparkan <code>TIADA REKOD PENDAFTARAN</code> dengan panduan untuk guna butang <b>+ WALK-IN</b></li>
+  </ul>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>7</span></div>
+</div>
+
+<!-- ============ 3.3 + 3.4 ============ -->
+<div class="page">
+  <h4>3.3 Mendaftarkan Tetamu Secara Manual (Sudah Berdaftar)</h4>
+  <p>Gunakan apabila: IC tersalah taip dalam borang · tetamu tiada telefon/data · tetamu mendapat skrin merah tetapi memang berdaftar.</p>
+  <ol>
+    <li>Taip nama / IC / telefon tetamu dalam kotak carian.</li>
+    <li>Tekan <b>SAHKAN MASUK</b> pada baris peserta.</li>
+    <li>Status bertukar <b>HADIR</b> dengan catatan masa.</li>
+    <li>Tetamu boleh imbas semula QR — skrin hijau "HADIR" akan muncul sebagai pas masuk.</li>
+  </ol>
+
+  <h4>3.4 Pendaftaran Walk-in (Tetamu Tidak Berdaftar)</h4>
+  <p>Tetamu yang <b>tiada dalam senarai</b> boleh didaftarkan di tempat — <b>hanya oleh Urus Setia</b>:</p>
+  <ol>
+    <li>Tekan butang hijau <b>+ WALK-IN</b> di konsol.</li>
+    <li>Isi <b>Nama Penuh</b> dan <b>No. Telefon atau No. IC</b> (sekurang-kurangnya satu); Perniagaan opsyenal.</li>
+    <li>Tekan <b>DAFTAR</b> — rekod baharu disimpan dalam tab <code>WALKIN</code> dan muncul dalam senarai dengan penanda kuning <code>WALK-IN</code>.</li>
+    <li>Terus tekan <b>SAHKAN MASUK</b> pada baris tersebut, atau minta tetamu melalui proses QR biasa.</li>
+  </ol>
+  <div class="shot"><img src="screenshots/10-walkin-form.png" alt="Walk-in"><div class="cap">Rajah 9 — Borang pendaftaran walk-in</div></div>
+  <div class="note"><b>Had:</b> maksimum <b>30 peserta walk-in</b> (tetapan <code>WALKIN_MAX</code> dalam tab CONFIG). Apabila had dicapai, sistem memaparkan "Had walk-in telah dicapai" — ubah nilai CONFIG untuk menambah had, tiada redeploy diperlukan.<br>
+  <b>Perlindungan duplikat:</b> jika no. telefon/IC telah berdaftar, sistem menolak dan memaparkan nama pemilik — cari nama tersebut dan SAHKAN MASUK.</div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>8</span></div>
+</div>
+
+<!-- ============ 3.5 + 3.6 ============ -->
+<div class="page">
+  <h4>3.5 Membetulkan Butiran Peserta (EDIT)</h4>
+  <p>Jika ada kesilapan taip dalam data pendaftaran (nama, IC, telefon, perniagaan):</p>
+  <ol>
+    <li>Cari peserta dalam senarai → tekan butang <b>EDIT</b> pada barisnya.</li>
+    <li>Borang terisi dengan maklumat sedia ada — betulkan yang perlu.</li>
+    <li>Tekan <b>SIMPAN</b> — rekod dikemas serta-merta.</li>
+    <li>Sistem menolak jika telefon/IC baharu itu milik peserta lain.</li>
+  </ol>
+
+  <h4>3.6 Menjana Laporan Kehadiran (LAPORAN)</h4>
+  <p>Untuk laporan kepada jawatankuasa/selesai program:</p>
+  <ol>
+    <li>Tekan butang ungu <b>LAPORAN</b> di konsol.</li>
+    <li>Paparan laporan menunjukkan ringkasan (jumlah daftar, hadir, belum, walk-in) dan jadual penuh semua peserta dengan status + masa masuk + jenis (PRA-DAFTAR / WALK-IN).</li>
+    <li><b>MUAT TURUN CSV</b> — fail Excel lengkap semua rekod.</li>
+    <li><b>CETAK / PDF</b> — cetakan bersih tanpa skrin konsol.</li>
+  </ol>
+  <div class="shot wide"><img src="screenshots/09-laporan.png" alt="Laporan"><div class="cap">Rajah 10 — Paparan laporan kehadiran</div></div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>9</span></div>
+</div>
+
+<!-- ============ 3.7 + 3.8 ============ -->
+<div class="page">
+  <h4>3.7 Jadual Warna Skrin (Rujukan Petugas Pintu)</h4>
+  <table>
+    <tr><th style="width:34%">Warna skrin</th><th style="width:28%">Maksud</th><th>Tindakan petugas</th></tr>
+    <tr><td><span class="grn">HIJAU</span> — SELAMAT DATANG</td><td>Baru sahaja daftar masuk</td><td>Pastikan jam bergerak → benarkan masuk + beri doorgift</td></tr>
+    <tr><td><span class="grn">HIJAU</span> — HADIR</td><td>Sudah daftar masuk awal tadi</td><td>Semak masa tertera → masih sah, benarkan masuk + doorgift (satu sahaja)</td></tr>
+    <tr><td><span class="red">MERAH</span> — TIADA REKOD</td><td>Nombor tiada dalam senarai</td><td>Jangan benarkan masuk — hantar ke Kaunter Semakan (walk-in)</td></tr>
+    <tr><td>BELUM DIBUKA / DITUTUP</td><td>Di luar waktu pendaftaran</td><td>Rujuk Urus Setia</td></tr>
+  </table>
+
+  <h4>3.8 Mengesan Skrin Palsu</h4>
+  <p>Skrin hijau boleh direka menggunakan tangkapan layar. Sebelum memberi doorgift:</p>
+  <ol>
+    <li><b>Lihat jam MASA SEMASA</b> — ia berdetik setiap saat. Tangkapan layar kaku.</li>
+    <li><b>Skrol atau sentuh skrin</b> — halaman web sebenar boleh bergerak, gambar tidak.</li>
+  </ol>
+
+  <h3 class="sec" style="margin-top:8mm">4. Rujukan Teknikal (Setiausaha)</h3>
+  <h4>4.1 Helaian Data — <i>GEMA 2026 - Check-in Data</i></h4>
+  <table>
+    <tr><th style="width:18%">Tab</th><th>Kandungan</th></tr>
+    <tr><td><code>Sheet1</code></td><td>Data pendaftar (auto-selari <code>IMPORTRANGE</code> dengan borang pendaftaran PUSMA). Lajur H: <code>STATUS_KEHADIRAN</code>, I: <code>MASA_MASUK</code>, J: <code>KAUNTER_NOTES</code> — <b>jangan ubah lajur H–J secara manual</b></td></tr>
+    <tr><td><code>WALKIN</code></td><td>Peserta yang didaftarkan di tempat oleh Urus Setia — <b>jangan padam tab ini</b>; rekod walk-in mesti diasingkan daripada <code>Sheet1</code> supaya <code>IMPORTRANGE</code> tidak pecah</td></tr>
+    <tr><td><code>CONFIG</code></td><td>Tetapan waktu buka/tutup + had walk-in</td></tr>
+    <tr><td><code>LOG</code></td><td>Rekod semua percubaan daftar masuk (IC disembunyikan) — untuk audit &amp; pertikaian</td></tr>
+  </table>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>10</span></div>
+</div>
+
+<!-- ============ 4.2 - 4.5 ============ -->
+<div class="page">
+  <h4>4.2 Menukar Tetapan (CONFIG)</h4>
+  <table>
+    <tr><th style="width:26%">Kunci</th><th style="width:30%">Nilai asal</th><th>Fungsi</th></tr>
+    <tr><td><code>CHECKIN_OPEN</code></td><td><code>2026-12-17 07:00</code></td><td>Masa pendaftaran dibuka (<code>yyyy-MM-dd HH:mm</code>, masa Malaysia)</td></tr>
+    <tr><td><code>CHECKIN_CLOSE</code></td><td><code>2026-12-17 13:00</code></td><td>Masa pendaftaran ditutup</td></tr>
+    <tr><td><code>WALKIN_MAX</code></td><td><code>30</code></td><td>Had maksimum pendaftaran walk-in di tempat</td></tr>
+  </table>
+  <p>Kosongkan OPEN/CLOSE untuk membuka pendaftaran tanpa had masa (ujian). Naikkan <code>WALKIN_MAX</code> (cth. <code>60</code>) jika lebih ramai walk-in dijangka.</p>
+
+  <h4>4.3 Semakan Akhir Sebelum Hari Program</h4>
+  <ul class="chk">
+    <li><code>CHECKIN_OPEN</code> / <code>CHECKIN_CLOSE</code> disahkan dalam tab CONFIG</li>
+    <li><code>WALKIN_MAX</code> disahkan (asal: 30)</li>
+    <li><b>PIN Urus Setia ditukar</b> daripada <code>admin</code> kepada PIN sulit</li>
+    <li>Kod QR kepada <code>https://dpmmjohor.github.io/gema-checkin/</code> dijana dan dicetak (A3)</li>
+    <li>Satu salinan cetak senarai peserta penuh sebagai sandaran jika internet terputus — tanda nama dengan pen, kemas kini helaian selepas program</li>
+    <li>Petugas pintu diberi taklimat jadual warna skrin (seksyen 3.7) dan cara mengesan skrin palsu (seksyen 3.8)</li>
+  </ul>
+
+  <h4>4.4 Jika Sistem Tergendala Sepenuhnya</h4>
+  <ol>
+    <li>Semak konsol Urus Setia — jika ia masih berfungsi, daftarkan semua tetamu melalui carian nama di <code>staff.html</code>.</li>
+    <li>Jika API turut terputus: guna <b>senarai cetakan</b>, tandakan kehadiran dengan pen, dan kemas kini <code>STATUS_KEHADIRAN</code> dalam <code>Sheet1</code>/<code>WALKIN</code> selepas program.</li>
+  </ol>
+
+  <h4>4.5 Selepas Program (PDPA)</h4>
+  <ol>
+    <li>Jana <b>LAPORAN</b> → muat turun CSV sebagai rekod kehadiran rasmi.</li>
+    <li>Tukar link-sharing helaian kepada <b>Restricted</b> semula.</li>
+    <li>Data IC/telefon dalam <code>LOG</code> dan senarai adalah maklumat peribadi — hadkan akses dan hapuskan perkongsian yang tidak perlu.</li>
+  </ol>
+
+  <div class="note" style="margin-top:8mm"><i>Manual ini disediakan oleh Jawatankuasa Teknikal GEMA 2026 — MARA dengan kerjasama DPMM Negeri Johor.</i></div>
+  <div class="foot"><span>Manual Pengguna — GEMA 2026</span><span>11</span></div>
+</div>
+
+</body>
+</html>

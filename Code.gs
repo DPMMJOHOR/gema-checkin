@@ -25,7 +25,8 @@ const C_NOTES  = 9;  // KAUNTER_NOTES
 
 const WALKIN_SHEET = "WALKIN";     // separate tab for on-site registrations (IMPORTRANGE must never collide)
 const WALKIN_FLAG  = "WALK_IN";    // marker in KAUNTER_NOTES for on-site registrations
-const WALKIN_MAX_DEFAULT = 30;     // cap unless CONFIG WALKIN_MAX overrides
+const WALKIN_MAX_DEFAULT = 94;     // staff-side cap unless CONFIG WALKIN_MAX overrides
+const EVENT_MAX_DEFAULT  = 440;    // hall ceiling across ALL attendees (CONFIG EVENT_MAX overrides)
 
 /* ------------------------------ HTTP entry ------------------------------ */
 
@@ -154,14 +155,15 @@ function handleStaffList(pin) {
   }
   return {
     status: "OK",
-    summary: { total: list.length, hadir: hadir, walkin: walkin, walkinMax: walkinMax_() },
+    summary: { total: list.length, hadir: hadir, walkin: walkin, walkinMax: walkinMax_(), eventMax: eventMax_() },
     attendees: list
   };
 }
 
 // Urus Setia adds a last-minute participant directly — no public QR.
 // Rows go to the WALKIN tab (NEVER Sheet1 — the IMPORTRANGE array would
-// #REF! when the source sheet grows). Capped by WALKIN_MAX (default 30).
+// #REF! when the source sheet grows). Capped by WALKIN_MAX (default 94)
+// and EVENT_MAX (default 440) — the hall ceiling across all attendees.
 // Requires nama + at least one identifier (telefon OR IC).
 function handleStaffAdd(payload) {
   if (!pinOk_(payload.pin)) return { status: "UNAUTHORIZED", message: "PIN Urus Setia tidak sah." };
@@ -187,6 +189,12 @@ function handleStaffAdd(payload) {
   if (used >= max) {
     log_("staff_add", phone || ic, "WALKIN_PENUH", "");
     return { status: "PENUH", message: "Had walk-in (" + max + " orang) telah dicapai." };
+  }
+
+  const eMax = eventMax_();
+  if (countPreRegistered_() + used >= eMax) {
+    log_("staff_add", phone || ic, "DEWAN_PENUH", "");
+    return { status: "PENUH", message: "Kapasiti dewan (" + eMax + " orang) telah dicapai." };
   }
 
   const sheet = getWalkinSheet_(true);
@@ -286,6 +294,20 @@ function walkinMax_() {
   return v > 0 ? v : WALKIN_MAX_DEFAULT;
 }
 
+function eventMax_() {
+  const v = parseInt(getConfig_().eventMax, 10);
+  return v > 0 ? v : EVENT_MAX_DEFAULT;
+}
+
+function countPreRegistered_() {
+  const data = getSheet_().getDataRange().getDisplayValues();
+  let n = 0;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][1] || "").trim()) n++;
+  }
+  return n;
+}
+
 function collectAttendees_(sheet, prefix, list) {
   const data = sheet.getDataRange().getDisplayValues();
   for (let i = 1; i < data.length; i++) {
@@ -371,15 +393,43 @@ function findMatches_(cls) {
   return out;
 }
 
+// Name match: every query token must hit a stored name token — exact,
+// or as a prefix on either side (covers "FADZILA" -> "FADZILAH" and
+// short jemputan names like "HAMLEE" inside longer typed queries).
+function nameHit_(stored, query) {
+  const st = stored.split(" ");
+  const qt = query.split(" ");
+  for (let i = 0; i < qt.length; i++) {
+    const t = qt[i];
+    if (!t) continue;
+    let ok = false;
+    for (let j = 0; j < st.length; j++) {
+      const s = st[j];
+      if (s === t || (t.length >= 3 && s.indexOf(t) === 0) || (s.length >= 3 && t.indexOf(s) === 0)) { ok = true; break; }
+    }
+    if (!ok) return false;
+  }
+  return true;
+}
+
+const NAME_MATCH_CAP = 20; // stop a vague query ("MOHD") flooding the picker
+
 function collectMatches_(sheet, prefix, cls, out) {
   const data = sheet.getDataRange().getDisplayValues(); // keeps leading zeros
+  const isName = cls.type === "name";
   const col = cls.type === "ic" ? C_IC : C_PHONE;
   for (let i = 1; i < data.length; i++) {
-    const stored = cls.type === "ic"
-      ? cleanDigits_(data[i][col]).replace(/^0+/, "")
-      : phoneKey_(data[i][col]);
-    const wanted = cls.type === "ic" ? cls.value.replace(/^0+/, "") : phoneKey_(cls.value);
-    if (stored && stored === wanted) {
+    if (isName && out.length >= NAME_MATCH_CAP) break;
+    const stored = isName
+      ? normName_(data[i][1])
+      : cls.type === "ic"
+        ? cleanDigits_(data[i][col]).replace(/^0+/, "")
+        : phoneKey_(data[i][col]);
+    const wanted = isName
+      ? cls.value
+      : cls.type === "ic" ? cls.value.replace(/^0+/, "") : phoneKey_(cls.value);
+    const hit = isName ? (stored && nameHit_(stored, wanted)) : (stored && stored === wanted);
+    if (hit) {
       out.push({
         rowIndex: prefix + (i + 1),
         nama: String(data[i][1] || "-").trim(),
@@ -403,7 +453,7 @@ function resolveRow_(rowRef) {
 }
 
 function getConfig_() {
-  const cfg = { open: "", close: "", walkinMax: "" };
+  const cfg = { open: "", close: "", walkinMax: "", eventMax: "" };
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET);
   if (sheet) {
     const v = sheet.getDataRange().getDisplayValues();
@@ -412,18 +462,35 @@ function getConfig_() {
       if (k === "CHECKIN_OPEN")  cfg.open  = normDT_(v[i][1]);
       if (k === "CHECKIN_CLOSE") cfg.close = normDT_(v[i][1]);
       if (k === "WALKIN_MAX")    cfg.walkinMax = String(v[i][1] || "").trim();
+      if (k === "EVENT_MAX")     cfg.eventMax = String(v[i][1] || "").trim();
     }
   }
   return cfg;
 }
 
-// Normalize "yyyy-MM-dd H:mm" variants (Sheets may drop the hour's leading 0)
-// into padded "yyyy-MM-dd HH:mm" so string compare == chronological compare.
+// Normalize config datetimes into padded "yyyy-MM-dd HH:mm" so string
+// compare == chronological compare. Sheets may store "2026-12-17 07:00"
+// as a real datetime that displays per locale: "17/12/2026 07:00:00"
+// (dd/MM) or "12/17/2026 7:00:00 AM" (MM/dd) — handle all three.
 function normDT_(s) {
-  const m = String(s || "").trim().match(/(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2})/);
-  if (!m) return String(s || "").trim();
+  const raw = String(s || "").trim();
   const p = function (x) { return x.length === 1 ? "0" + x : x; };
-  return m[1] + "-" + p(m[2]) + "-" + p(m[3]) + " " + p(m[4]) + ":" + p(m[5]);
+  const ampm = /PM/i.test(raw);
+  const h24 = function (h) {
+    let n = parseInt(h, 10);
+    if (/AM/i.test(raw) && n === 12) n = 0;
+    if (ampm && n < 12) n += 12;
+    return p(String(n));
+  };
+  let m = raw.match(/(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2})/);
+  if (m) return m[1] + "-" + p(m[2]) + "-" + p(m[3]) + " " + h24(m[4]) + ":" + p(m[5]);
+  m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{1,2})/);
+  if (m) {
+    let d = m[1], mo = m[2];
+    if (parseInt(d, 10) <= 12 && parseInt(mo, 10) > 12) { d = m[2]; mo = m[1]; } // MM/dd locale
+    return m[3] + "-" + p(mo) + "-" + p(d) + " " + h24(m[4]) + ":" + p(m[5]);
+  }
+  return raw;
 }
 
 function log_(action, q, result, row) {
@@ -431,7 +498,7 @@ function log_(action, q, result, row) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let sheet = ss.getSheetByName(LOG_SHEET);
     if (!sheet) return;
-    const masked = maskIC_(q);
+    const masked = /^\d+$/.test(String(q)) ? maskIC_(q) : String(q).slice(0, 24);
     sheet.appendRow([nowFull_(), action, masked, String(result), String(row || "")]);
   } catch (e) { /* logging must never break check-in */ }
 }
@@ -446,12 +513,22 @@ function normalizePhone_(raw) {
   return d;
 }
 
+function normName_(raw) {
+  return String(raw || "").toUpperCase()
+    .replace(/[^A-Z0-9@ ]/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function classify_(raw) {
   const digits = cleanDigits_(raw);
   if (digits.length === 12) return { type: "ic", value: digits };
   const phone = normalizePhone_(digits);
   if (phone.length >= 9 && phone.length <= 11) {
     return { type: "phone", value: phone };
+  }
+  const name = normName_(raw);
+  const letters = name.match(/[A-Z]/g);
+  if (letters && letters.length >= 3) {
+    return { type: "name", value: name };
   }
   return { type: "invalid", value: digits };
 }
@@ -493,12 +570,13 @@ function setup() {
 
   let cfg = ss.getSheetByName(CONFIG_SHEET);
   if (!cfg) cfg = ss.insertSheet(CONFIG_SHEET);
-  cfg.getRange(1, 1, 5, 2).setValues([
+  cfg.getRange(1, 1, 6, 2).setValues([
     ["CHECKIN_OPEN",  "2026-12-17 07:00"],
     ["CHECKIN_CLOSE", "2026-12-17 13:00"],
-    ["WALKIN_MAX",    "30"],
+    ["WALKIN_MAX",    "94"],
+    ["EVENT_MAX",     "440"],
     ["", ""],
-    ["Nota: format yyyy-MM-dd HH:mm (masa Malaysia). WALKIN_MAX = had tetamu daftar di tempat.", ""]
+    ["Nota: format yyyy-MM-dd HH:mm (masa Malaysia). WALKIN_MAX = had daftar di tempat; EVENT_MAX = kapasiti dewan keseluruhan.", ""]
   ]);
 
   ensureHeaders_(getSheet_());
